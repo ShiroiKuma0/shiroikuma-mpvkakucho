@@ -6,6 +6,8 @@ release newly contains under “Upstream mpvEx”.
 
 ## Unreleased
 
+## 1.3.1+2026-09-25.12-07.g2afbe2fd+001 — 2026-12-13
+
 ### 白い熊 mpv拡張
 
 - **The version name now pins the upstream commit the fork sits on**:
@@ -14,15 +16,21 @@ release newly contains under “Upstream mpvEx”.
   time is the commit’s committer time in UTC, and it moves only on an upstream sync. The APK file
   name and the release tag carry the same string.
 - **The build counter starts again at `+000` on every new pin** (it was reset to 1 on a new upstream
-  version before). The pin is new with this build, so the counter starts at `+000` here.
+  version before). The pin is new, so the counter started again at `+000`; this release is `+001`.
 - **The version code is a plain number of our own**, `FORK_VERSION_CODE` in `gradle.properties`,
   one higher with every build and never reset — no longer `<upstream> * 10000 + <counter>`. It
-  continues at `1310002`, one above the last build’s `1310001`.
+  continues from `1310002`, one above `1.3.1+001`’s `1310001`; this release is `1310003`.
 - **The in-app updater compares the pinned form**: upstream’s version first, then the pin’s
   timestamp, then the counter as a number. A version without a pin (`1.3.1+001` and older) counts
   as older than a pinned one on the same upstream version. Builds up to `1.3.1+001` cannot read the
   pinned tag and will not offer this update by themselves — install it by hand once.
 - `buildApk` refuses to overwrite an APK that is already in `~/tmp`.
+- **VP9 no longer plays as a small picture on a green plane.** On the Huawei Mate XT the hardware
+  VP9 decoder is wrong through the direct path (“HW+”): the picture sat in the top left corner and
+  the rest of the frame was solid green. The copying hardware path (“HW”) and software decoding
+  (“SW”) are both correct. A VP9 file now leaves “HW+” for “HW” by itself as it starts, and the
+  next file that is not VP9 gets “HW+” back. A decoder chosen by hand on the decoder chip is kept
+  for that file.
 
 ### Upstream mpvEx 1.3.1
 
