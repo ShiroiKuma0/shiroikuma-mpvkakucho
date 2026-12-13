@@ -7,35 +7,28 @@ Jetpack-Compose video player built on mpv-android (itself forked from mpvKt). Pa
 ## Branch & remote model (same as the sister forks)
 
 - `origin` = `git@github.com:ShiroiKuma0/shiroikuma-mpvkakucho.git` (ssh) — our fork.
-- `upstream` = `https://github.com/marlboro-advance/mpvEx.git` (https, fetch only).
-- **`master`** mirrors `upstream/master` (currently the `1.3.1` line). Fast-forward only — no fork
-  work ever lives here.
+- `upstream` = `https://github.com/marlboro-advance/mpvEx.git` (https, fetch only — its push
+  address is the dummy `DISABLED`).
+- **`master`** mirrors `upstream/master`. Fast-forward only — no fork work ever lives here.
 - **`custom`** carries all our work, rebased onto `master` on each upstream sync. **All development
   happens on `custom`**, and it is the GitHub default branch.
 - **Do not rename the `app.marlboroadvance.mpvex` code namespace** — only the installed
   `applicationId` differs (`shiroikuma.mpvkakucho`). Renaming would make every rebase a
   mass-conflict.
 
-## Skills (`.claude/skills/`)
+## Sync, commit, release
 
-- **`build-apk`** — build the signed release APK via the `buildApk` Gradle task, then deliver it
-  automatically via the global `/after-build` skill (adb push to `/sdcard/tmp/` if the phone is
-  reachable, else scp to skhw) — **no transfer prompt**, never pause to ask how to transfer.
-- **`upstream-new-version`** — check upstream for new commits; **⛔ before any rebase, present a
-  proceed-gated descriptive table of the new upstream version's features and wait for 白い熊's
-  explicit go-ahead**; then fast-forward `master`, rebase `custom`, reset `BUILD_NUMBER`, build the
-  new `+1`.
-- **`publish-version`** — publish the latest tested APK as a GitHub release: tag `<version>` (no `v`
-  prefix), attach the APK, refresh README + `CHANGELOG-shiroikuma.md`, keep the default branch on
-  `custom`. Pin `gh` with `-R ShiroiKuma0/shiroikuma-mpvkakucho` (the `upstream` remote otherwise wins).
+Sync, commit and release are the global skills “up”, “c” and “p”, with this repository’s sheet
+`~/.claude/skills/up/repos/shiroikuma-mpvkakucho.md`. There are no local skills.
 
 ## Build, versioning, signing
 
 - **Build env (this machine):** default `java` is JDK 11 (can't run modern Gradle). Always:
   `export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ANDROID_HOME=/home/shiroikuma/android-sdk`.
-- **Build:** `./gradlew buildApk` (release, signed; copies the APK to `~/tmp` and bumps
-  `BUILD_NUMBER`). Fast dev iteration: `./gradlew :app:assembleStandardDebug` (no R8; the debug
-  variant has `applicationIdSuffix = ".debug"` so it installs alongside the release build).
+- **Build:** `./gradlew buildApk` (release, signed; copies the APK to `~/tmp` and raises
+  `BUILD_NUMBER` and `FORK_VERSION_CODE`). Fast dev iteration: `./gradlew :app:assembleStandardDebug`
+  (no R8; the debug variant has `applicationIdSuffix = ".debug"` so it installs alongside the
+  release build).
 - **Native stack:** mpv + FFmpeg come prebuilt as upstream's Maven Central artefact
   `io.github.marlboro-advance:mpv-android` (`1.0.0` since upstream 1.3.1; version in
   `gradle/libs.versions.toml` → `mpv-android`) — **no NDK toolchain work**, no submodules. Upstream
@@ -43,23 +36,26 @@ Jetpack-Compose video player built on mpv-android (itself forked from mpvKt). Pa
   bump needs network to fetch it.
 - **Toolchain:** Gradle 9.6.0, AGP 9.4, Kotlin 2.3.20, JVM target 17, compileSdk 37, targetSdk 36,
   minSdk 26 (android-37 platforms are installed in `~/android-sdk`). Room + KSP, Koin DI, Compose Navigation3.
+- **Upstream tracking: `git`** — `custom` is rebased onto the tip of `upstream/master`, so the fork
+  versionName pins the upstream base:
+  `<upstream>+<base date>.<HH-MM>.g<sha>+<BUILD_NUMBER, 3 digits>`
+  (`1.3.1+2026-09-25.12-07.g2afbe2fd+000`). See the global **`git-versioning`** skill.
 - **Versioning:** upstream's `versionCode`/`versionName` literals in `app/build.gradle.kts` are left
-  **byte-identical to upstream** and read back by the fork block further down, so an upstream bump
-  flows through with no hand-editing and no conflict on those lines. `BUILD_NUMBER`
-  (`gradle.properties`) is our increment — bumped every build, reset to 1 on each new upstream
-  version. Fork `versionName = "<upstream>+<BUILD_NUMBER zero-padded to 3>"`,
-  `versionCode = <upstream versionCode> * 10000 + BUILD_NUMBER` (129 → `1290001`).
-  **The counter is zero-padded to three digits in the `versionName`** (`1.2.9+009`), and therefore
-  in the APK filename and in the release tag that copies it, so builds sort in build order in every
-  listing instead of putting `+10` before `+9`. The padding is **presentational only**:
-  `BUILD_NUMBER` stays a plain int in `gradle.properties` and the `versionCode` stays arithmetic, so
-  nothing that must be a number ever sees a leading zero. Releases published before this rule
-  (`1.2.9+4`, `1.2.9+5`, `1.2.9+8`) keep their unpadded tags — **never retag what is published**;
-  padding simply starts from the current build.
+  **byte-identical to upstream**; the name is read back by the fork block further down, so an
+  upstream bump flows through with no hand-editing and no conflict on those lines. The pin is the
+  merge-base of `HEAD` and `master`, its time the committer time in UTC. `BUILD_NUMBER`
+  (`gradle.properties`) is the counter at the end of the name — raised by every build, starting
+  again at `+000` on every new pin. **The `versionCode` is `FORK_VERSION_CODE`** (`gradle.properties`):
+  a plain number, one higher with every build, never reset and computed from nothing.
+  **The counter is zero-padded to three digits in the `versionName`**, and therefore in the APK
+  filename and in the release tag that copies it, so builds sort in build order in every listing.
+  The padding is **presentational only**: `BUILD_NUMBER` stays a plain int in `gradle.properties`.
+  Older releases (`1.2.9+4`, `1.2.9+5`, `1.2.9+8`, `1.3.1+001`) keep their tags — **never retag
+  what is published**.
 - **Single-ABI arm64-v8a.** Upstream enables ABI **splits** (4 ABIs + universal APK) plus an
   `androidComponents` block that multiplies each output's versionCode by 10 and adds a per-ABI
   digit. The fork **disables splits and deletes that block**, so exactly one APK is produced and the
-  versionCode is exactly `<upstream> * 10000 + <BUILD_NUMBER>`. **Never restore either** while
+  versionCode is exactly `FORK_VERSION_CODE`. **Never restore either** while
   resolving a rebase conflict.
 - **Flavors:** upstream ships `standard` / `playstore` / `fdroid`. We build **`standard`** (full file
   access + in-app updater); `buildApk` targets `assembleStandardRelease`.
@@ -75,7 +71,7 @@ Jetpack-Compose video player built on mpv-android (itself forked from mpvKt). Pa
   release APK then simply comes out unsigned).
 - **`gradlew` executable bit:** upstream tracks `gradlew` as mode `100644`, so a fresh clone cannot
   run it. Our `custom` branch marks it `100755`. If a rebase reverts the mode, `chmod +x gradlew`.
-- **Delivery:** APK to `~/tmp`, then `/after-build` (adb push to `/sdcard/tmp/` or scp to skhw);
+- **Delivery:** APK to `~/tmp`, then the global after-build skill pushes it to the phone;
   **白い熊 installs from the on-device file manager** (never `adb install`).
 
 ## Working rules (override harness defaults where noted)
@@ -83,11 +79,6 @@ Jetpack-Compose video player built on mpv-android (itself forked from mpvKt). Pa
 - **No `Co-Authored-By: Claude` / "Generated with Claude" trailer** in commits or PR bodies — end
   the message at the last line of the body. (Overrides the harness default; global rule in
   `~/.claude/CLAUDE.md`.)
-- **Never commit or push until 白い熊 says "Push".** Treat the working tree as scratch between
-  "Push" commands; multiple uncommitted fixes can stack. "Push" = `git commit` + `git push origin
-  custom` (and `master` after an upstream sync). 白い熊 tests each build on-device first.
-- **After every successful build, deliver the APK automatically via `/after-build`** — never ask how
-  to transfer it, never pause.
 - **Commit subjects:** plain descriptive summary, no prefix.
 - Fork changelog notes go to `CHANGELOG-shiroikuma.md` only.
 - `git push` / `gh` / `scp` need `~/.ssh` and `~/.config/gh`, which the command sandbox blocks — run
@@ -102,7 +93,7 @@ Jetpack-Compose video player built on mpv-android (itself forked from mpvKt). Pa
 | Namespace | `app.marlboroadvance.mpvex` (**never rename**) | `app/build.gradle.kts` → `android.namespace` |
 | Label | `白い熊 mpv拡張` | `app_name` in `app/src/main/res/values/strings.xml` |
 | Icon | black-yellow traced mark (yellow `#FFFF00` line-art on black) | `mipmap-*/ic_launcher*`, `mipmap-anydpi-v26/`, `drawable/ic_launcher_foreground.xml` |
-| Version logic | `shiroikumaBuild` + the `* 10000` fork block + `buildApk` task | `app/build.gradle.kts` |
+| Version logic | `shiroikumaBuild`, `shiroikumaVersionCode`, the pin (`upstreamPin`), the fork version block + `buildApk` task | `app/build.gradle.kts` |
 | Signing | `keystore.properties` (gitignored) → `~/.android-keystores/shiroikuma-mpvkakucho.jks` | `app/build.gradle.kts` |
 | Single ABI | `abiFilters += "arm64-v8a"` + `splits.abi.isEnable = false` | `app/build.gradle.kts` |
 | Updater target | `ShiroiKuma0/shiroikuma-mpvkakucho` releases | `utils/update/UpdateFeature.kt` |
@@ -110,15 +101,16 @@ Jetpack-Compose video player built on mpv-android (itself forked from mpvKt). Pa
 The in-app updater (`standard` flavor, `ENABLE_UPDATE_FEATURE=true`) points at **our** releases, not
 upstream's. That is deliberate: upstream builds are signed with a different key and could never
 install over ours, so offering them as "updates" would be both broken and wrong branding. The
-`publish-version` skill's tag format (`<upstream>+<NNN>`, no `v` prefix) is what the updater compares
-against, so the two must stay in step. `UpdateFeature.isNewerVersion` was also **fixed** to parse
-that `+N` tail — upstream split on `.` alone, so `"1.2.9+1"` yielded `"9+1"` → `0` and every fork
-build compared equal to every other.
+release tag is the `versionName` verbatim (no `v` prefix) and is what the updater compares against,
+so the two must stay in step. `UpdateFeature.isNewerVersion` is **ours**: upstream split on `.`
+alone, so `"1.2.9+1"` yielded `"9+1"` → `0` and every fork build compared equal to every other.
 
-**Zero-padding is safe for the updater, and this is why:** `isNewerVersion` parses the tail with
-`toIntOrNull()`, so `"009"` becomes `9` and a padded tag compares correctly against the unpadded
-ones already published (`1.2.9+009` > `1.2.9+8`). What would break it is a *string* comparison of
-that tail, so if this parser is ever rewritten, keep it numeric.
+It compares three things in order: upstream's version component-wise, then the pin's timestamp
+(`yyyy-MM-dd.HH-mm`, fixed width, so a string comparison is correct; no pin counts as oldest), then
+the counter. **The counter is compared as a number** (`toIntOrNull()`), so `"009"` is `9` and a
+padded tag compares correctly against the unpadded ones already published. The counter starts again
+at `+000` on every new pin, which is why the timestamp must be compared before it — if this parser
+is ever rewritten, keep that order and keep the counter numeric.
 
 ## The black-yellow theme (a standing fork requirement)
 
@@ -240,15 +232,15 @@ preference upstream (`PlayerOrientation`), so nothing there needed unlocking.
   `drawable/ic_launcher_foreground.xml`.
 - `website/` and `fastlane/` — upstream's marketing site and store metadata; not built by us.
 - `.github/workflows/` — upstream's CI (signs with a repo secret we don't have, publishes 4 ABI
-  splits). **Not used**; our releases are cut by hand via `publish-version`.
+  splits). **Not used**; our releases are cut with the global skill “p”.
 
 ## Current status
 
-**On upstream 1.3.1 (2026-09-26).** Released builds: `1.2.9+4`, `1.2.9+5`, `1.2.9+8` (unpadded, from
-before the padding rule), then `1.3.1+001` — the rebase onto upstream 1.3.1 and the first
-zero-padded tag. The whole fork layer described above is in place: identity, versioning, signing,
-single-ABI build, black-yellow icon and theme, de-branding, portrait parity, the 白い熊 mpv拡張 UI
-page with one-ZIP export/import, and automation contract v2 with the data door.
+Base: upstream `2afbe2fd` (tag `v1.3.1`). Released builds: `1.2.9+4`, `1.2.9+5`, `1.2.9+8`,
+`1.3.1+001`; from the next one on, versions carry the pin. The whole fork layer described above is
+in place: identity, versioning, signing, single-ABI build, black-yellow icon and theme, de-branding,
+portrait parity, the 白い熊 mpv拡張 UI page with one-ZIP export/import, and automation contract v2
+with the data door.
 
 Upstream 1.3.1 changed the local watch-position key to file name + full-path hash, so positions
 saved before `1.3.1+001` — including those in older export ZIPs — no longer match.
