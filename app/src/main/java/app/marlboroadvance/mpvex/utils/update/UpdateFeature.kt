@@ -127,30 +127,40 @@ class UpdateManager(
     }
 
     private fun isNewerVersion(remote: String, current: String): Boolean {
-        // shiroikuma fork: our versions are "<upstream>+<build>" (e.g. "1.2.9+3"), and the release
-        // tags match. Upstream's parser split on "." alone, so the last component came out as
-        // "9+3", failed toIntOrNull() and fell back to 0 — every fork build compared equal to every
-        // other and no update was ever offered. Compare the upstream part component-wise, then the
-        // fork build counter.
-        fun parse(v: String): Pair<List<Int>, Int> {
-            val build = v.substringAfter('+', "0").toIntOrNull() ?: 0
-            val core = v
-                .substringBefore('+')
+        // shiroikuma fork: our versions are "<upstream>+<pin>+<build>", e.g.
+        // "1.3.1+2026-09-25.12-07.g2afbe2fd+000", and the release tags match; older ones have no
+        // pin ("1.3.1+001", "1.2.9+8"). Upstream's parser split on "." alone, so the last
+        // component came out as "9+3", failed toIntOrNull() and fell back to 0 — every fork build
+        // compared equal to every other and no update was ever offered.
+        //
+        // Compare the upstream part component-wise, then the pin's timestamp, then the build
+        // counter. The counter starts again at 000 on every new pin, so it decides only between
+        // builds on the same base; the timestamp ("yyyy-MM-dd.HH-mm", UTC, fixed width) orders
+        // the bases, and a version without a pin is older than one with it. The counter is
+        // compared as a NUMBER — "009" and "9" are the same build.
+        data class Parsed(val core: List<Int>, val stamp: String, val build: Int)
+
+        fun parse(v: String): Parsed {
+            val groups = v.trim().removePrefix("v").split('+')
+            val core = groups[0]
                 .split(".")
                 .map { part -> part.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
-            return core to build
+            val build = if (groups.size > 1) groups.last().toIntOrNull() ?: 0 else 0
+            val stamp = if (groups.size > 2) groups[1].substringBefore(".g") else ""
+            return Parsed(core, stamp, build)
         }
 
-        val (rCore, rBuild) = parse(remote)
-        val (cCore, cBuild) = parse(current)
+        val r = parse(remote)
+        val c = parse(current)
 
-        for (i in 0 until maxOf(rCore.size, cCore.size)) {
-            val r = rCore.getOrElse(i) { 0 }
-            val c = cCore.getOrElse(i) { 0 }
-            if (r > c) return true
-            if (r < c) return false
+        for (i in 0 until maxOf(r.core.size, c.core.size)) {
+            val rPart = r.core.getOrElse(i) { 0 }
+            val cPart = c.core.getOrElse(i) { 0 }
+            if (rPart > cPart) return true
+            if (rPart < cPart) return false
         }
-        return rBuild > cBuild
+        if (r.stamp != c.stamp) return r.stamp > c.stamp
+        return r.build > c.build
     }
 
     fun downloadUpdate(release: Release): Flow<Float> {

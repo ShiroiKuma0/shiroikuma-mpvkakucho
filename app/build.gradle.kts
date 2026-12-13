@@ -1,5 +1,8 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.FileInputStream
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.util.Properties
 
 plugins {
@@ -16,10 +19,56 @@ plugins {
 // Only the applicationId differs, which is what makes this installable side-by-side with stock mpvEx.
 val packageName = "shiroikuma.mpvkakucho"
 
-// shiroikuma fork: our per-build increment, bumped by the buildApk task, reset to 1 on each new
-// upstream version. Applied to upstream's own versionCode/versionName below the defaultConfig
-// block, so upstream's two literals stay byte-identical and never conflict on rebase.
-val shiroikumaBuild = (providers.gradleProperty("BUILD_NUMBER").orNull ?: "1").toInt()
+// shiroikuma fork: our build counter, raised by the buildApk task and restarted at 0 on every new
+// upstream base (a new pinned commit). Applied to upstream's own versionName below the
+// defaultConfig block, so upstream's two literals stay byte-identical and never conflict on rebase.
+val shiroikumaBuild = (providers.gradleProperty("BUILD_NUMBER").orNull ?: "0").toInt()
+
+// shiroikuma fork: the version code is a plain number of our own, one higher with every build,
+// never reset and computed from nothing — so the counter above may restart without the code ever
+// going down.
+val shiroikumaVersionCode =
+  (providers.gradleProperty("FORK_VERSION_CODE").orNull
+    ?: throw GradleException("FORK_VERSION_CODE is missing from gradle.properties")).toInt()
+
+// `providers.exec`, not a raw ProcessBuilder: it is the form the configuration cache supports, and
+// it registers git's output as a cache input, so the pin is resolved again when the base moves.
+// A checkout without a local `master` degrades to an empty pin and never fails the build.
+val repoRootDir = project.rootDir
+fun gitOutput(vararg command: String): String = try {
+  providers.exec {
+    commandLine(*command)
+    workingDir = repoRootDir
+    isIgnoreExitValue = true
+  }.standardOutput.asText.get().trim()
+} catch (e: Exception) {
+  println("Git command [${command.joinToString(" ")}] failed [$e]")
+  ""
+}
+
+// shiroikuma fork: the upstream-base pin. `custom` is rebased onto the tip of upstream's branch, so
+// upstream's versionName alone does not say which upstream commit a build contains. The pin is the
+// merge-base of HEAD and master (the upstream mirror) — the upstream commit our patches sit on,
+// not our own HEAD and not master's tip.
+val upstreamBaseSha = gitOutput("git", "merge-base", "HEAD", "master").take(8)
+
+// That commit's committer time in UTC (the raw epoch formatted), never the build time: every build
+// on one upstream base shares one pin, and versions sort in the order of the bases.
+val upstreamBaseStamp = if (upstreamBaseSha.length == 8) {
+  gitOutput("git", "show", "-s", "--format=%ct", upstreamBaseSha).toLongOrNull()?.let {
+    Instant.ofEpochSecond(it).atZone(ZoneOffset.UTC)
+      .format(DateTimeFormatter.ofPattern("yyyy-MM-dd.HH-mm"))
+  } ?: ""
+} else {
+  ""
+}
+
+// `+` opens each top-level group; the pin's own date, time and sha are dot-joined inside it.
+val upstreamPin = when {
+  upstreamBaseSha.length != 8 -> ""
+  upstreamBaseStamp.length == 16 -> "+$upstreamBaseStamp.g$upstreamBaseSha"
+  else -> "+g$upstreamBaseSha" // git present, but the timestamp lookup failed
+}
 
 android {
   namespace = "app.marlboroadvance.mpvex"
@@ -81,9 +130,9 @@ android {
   }
 
   // shiroikuma fork: no ABI splits — the fork ships a single arm64-v8a APK, so there is exactly one
-  // output per variant and the versionCode stays exactly <upstream> * 10000 + <BUILD_NUMBER>
-  // (upstream's androidComponents block, which multiplied the code by 10 and added a per-ABI digit,
-  // is removed for the same reason).
+  // output per variant and the versionCode stays exactly FORK_VERSION_CODE (upstream's
+  // androidComponents block, which multiplied the code by 10 and added a per-ABI digit, is removed
+  // for the same reason).
   splits {
     abi {
       isEnable = false
@@ -91,19 +140,18 @@ android {
   }
 
   // shiroikuma fork versioning. Upstream's versionCode/versionName literals above are left exactly
-  // as upstream writes them and read back here, so an upstream bump flows through untouched:
-  //   versionName = "<upstream>+<BUILD_NUMBER zero-padded to 3>"
-  //   versionCode = <upstream> * 10000 + <BUILD_NUMBER>
+  // as upstream writes them; the name is read back here, so an upstream bump flows through untouched:
+  //   versionName = "<upstream>+<base date>.<HH-MM>.g<base sha, 8>+<BUILD_NUMBER zero-padded to 3>"
+  //   versionCode = FORK_VERSION_CODE (gradle.properties)
   //
   // The counter is zero-padded to three digits in the versionName (and therefore in the APK
   // filename and the release tag that copies it) so that builds sort in build order everywhere they
   // are listed — `~/tmp`, `/sdcard/tmp`, and the releases page — instead of putting +10 before +9.
-  // The padding is presentational only: BUILD_NUMBER stays a plain int in gradle.properties, and
-  // the versionCode stays arithmetic, so nothing that has to be a number ever sees a leading zero.
-  val upstreamVersionCode = defaultConfig.versionCode!!
+  // The padding is presentational only: BUILD_NUMBER stays a plain int in gradle.properties.
   val upstreamVersionName = defaultConfig.versionName!!
-  val forkVersionName = "$upstreamVersionName+${shiroikumaBuild.toString().padStart(3, '0')}"
-  val forkVersionCode = upstreamVersionCode * 10000 + shiroikumaBuild
+  val forkVersionName =
+    "$upstreamVersionName$upstreamPin+${shiroikumaBuild.toString().padStart(3, '0')}"
+  val forkVersionCode = shiroikumaVersionCode
   defaultConfig.versionCode = forkVersionCode
   defaultConfig.versionName = forkVersionName
   println("shiroikuma fork version: $forkVersionName (versionCode $forkVersionCode)")
@@ -198,7 +246,7 @@ android {
 // shiroikuma fork: upstream's androidComponents block lived here. It multiplied every output's
 // versionCode by 10 and added a per-ABI digit, which only makes sense with ABI splits enabled.
 // We ship a single arm64-v8a APK (splits disabled above), so it is removed and the versionCode
-// stays exactly <upstream> * 10000 + <BUILD_NUMBER>.
+// stays exactly FORK_VERSION_CODE.
 
 kotlin {
   compilerOptions {
@@ -300,13 +348,13 @@ fun runCommand(command: String): String? =
     null
   }
 
-/* ---------------- shiroikuma fork: build the signed release APK, copy it to ~/tmp, bump BUILD_NUMBER ---------------- */
+/* ---------------- shiroikuma fork: build the signed release APK, copy it to ~/tmp, raise the counters ---------------- */
 
 // The APK is given its house name here rather than by renaming the build output: AGP 9 removed the
 // legacy `applicationVariants` / `BaseVariantOutputImpl` API the sister forks use for that, and the
 // delivered artifact in ~/tmp is the one that has to carry the name anyway.
 tasks.register("buildApk") {
-  description = "Build the signed release APK, copy it to ~/tmp, and bump BUILD_NUMBER for next time."
+  description = "Build the signed release APK, copy it to ~/tmp, and raise BUILD_NUMBER and FORK_VERSION_CODE."
   group = "build"
   dependsOn("assembleStandardRelease")
   // Capture project state at configuration time so the action is configuration-cache compatible.
@@ -316,6 +364,7 @@ tasks.register("buildApk") {
   val userHome = providers.systemProperty("user.home")
   val propsFile = rootProject.file("gradle.properties")
   val currentBuildNumber = shiroikumaBuild
+  val currentVersionCode = shiroikumaVersionCode
   doLast {
     val apkName = "shiroikuma-mpvkakucho_${fvName}_arm64-v8a.apk"
     val outputDir = releaseApkDir.get().asFile
@@ -323,19 +372,21 @@ tasks.register("buildApk") {
     targetDir.mkdirs()
     outputDir.listFiles { _, name -> name.endsWith(".apk") }?.firstOrNull()?.let { apk ->
       val targetFile = File(targetDir, apkName)
-      apk.copyTo(targetFile, overwrite = true)
+      if (targetFile.exists()) throw GradleException("$targetFile exists already — a build never overwrites an older artefact")
+      apk.copyTo(targetFile)
       println("\u001B[1;36m>>> ${targetFile.absolutePath}\u001B[0m")
       println("\u001B[1;36m>>> versionCode $fvCode\u001B[0m")
     } ?: throw GradleException("No APK found in $outputDir")
 
-    // Auto-increment BUILD_NUMBER for the next build.
+    // Raise both numbers for the next build: the counter of the name and our own version code.
     val nextBuildNumber = currentBuildNumber + 1
+    val nextVersionCode = currentVersionCode + 1
     propsFile.writeText(
-      propsFile.readText().replace(
-        "BUILD_NUMBER=$currentBuildNumber",
-        "BUILD_NUMBER=$nextBuildNumber"
-      )
+      propsFile.readText()
+        .replace("BUILD_NUMBER=$currentBuildNumber\n", "BUILD_NUMBER=$nextBuildNumber\n")
+        .replace("FORK_VERSION_CODE=$currentVersionCode\n", "FORK_VERSION_CODE=$nextVersionCode\n")
     )
+    println("\u001B[1;36m>>> FORK_VERSION_CODE raised to $nextVersionCode\u001B[0m")
     println("\u001B[1;36m>>> BUILD_NUMBER bumped to $nextBuildNumber\u001B[0m")
   }
 }
