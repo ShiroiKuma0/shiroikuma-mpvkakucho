@@ -1,14 +1,41 @@
 # 白い熊 mpv拡張 — fork changelog
 
-Changes this fork makes on top of stock [mpvEx](https://github.com/marlboro-advance/mpvEx).
-Upstream's own release notes are not duplicated here.
+Changes this fork makes on top of stock [mpvEx](https://github.com/marlboro-advance/mpvEx), newest
+on top. Each release has our own changes under “白い熊 mpv拡張” and upstream’s notes for what that
+release newly contains under “Upstream mpvEx”.
+
+## Unreleased
+
+### 白い熊 mpv拡張
+
+- **The version name now pins the upstream commit the fork sits on**:
+  `<upstream>+<base date>.<HH-MM>.g<base sha>+<NNN>`, for example
+  `1.3.1+2026-09-25.12-07.g2afbe2fd+000`. The pin is the merge-base of `custom` and `master`, its
+  time is the commit’s committer time in UTC, and it moves only on an upstream sync. The APK file
+  name and the release tag carry the same string.
+- **The build counter starts again at `+000` on every new pin** (it was reset to 1 on a new upstream
+  version before). The pin is new with this build, so the counter starts at `+000` here.
+- **The version code is a plain number of our own**, `FORK_VERSION_CODE` in `gradle.properties`,
+  one higher with every build and never reset — no longer `<upstream> * 10000 + <counter>`. It
+  continues at `1310002`, one above the last build’s `1310001`.
+- **The in-app updater compares the pinned form**: upstream’s version first, then the pin’s
+  timestamp, then the counter as a number. A version without a pin (`1.3.1+001` and older) counts
+  as older than a pinned one on the same upstream version. Builds up to `1.3.1+001` cannot read the
+  pinned tag and will not offer this update by themselves — install it by hand once.
+- `buildApk` refuses to overwrite an APK that is already in `~/tmp`.
+
+### Upstream mpvEx 1.3.1
+
+Unchanged — the base is still `2afbe2fd` (tag `v1.3.1`).
 
 ## 1.3.1+001 — 2026-09-26
 
 Base: upstream mpvEx `1.3.1` (versionCode 131), up from `1.2.9`. The fork layer is carried over
 unchanged; this release is mainly the rebase, plus one versioning change.
 
-### Versioning
+### 白い熊 mpv拡張
+
+#### Versioning
 
 - **The build counter is zero-padded to three digits** in the version name — `1.3.1+001`, not
   `1.3.1+1` — and therefore in the APK filename and the release tag, so builds sort in build order
@@ -17,7 +44,18 @@ unchanged; this release is mainly the rebase, plus one versioning change.
   compares correctly against the unpadded tags published before it (`1.2.9+8` and earlier), which
   keep their names.
 
-### Rebase onto upstream 1.3.1 — what changes under the fork
+#### Fork layer re-checked after the rebase
+
+- The playlist sheet's list/grid toggle had to be re-ported: upstream's version still showed it in
+  landscape only. It stays available in **both** orientations (now with upstream's auto-mirrored
+  list icon).
+- Identity, signing, the single arm64 build without per-ABI version codes, the updater's target and
+  version parser, the black-yellow defaults and every portrait-parity item were verified intact.
+
+### Upstream mpvEx 1.3.0–1.3.1
+
+What the rebase brings under the fork (upstream’s 1.3.0 release has no notes of its own; these
+are read from its commits and from the 1.3.1 release notes):
 
 - **New native core.** mpv-android moves from the bundled `0.0.1` AAR to upstream's `1.0.0` from
   Maven Central: subtitle font fallback to the system Roboto / Noto fonts, and a fix for the player
@@ -37,20 +75,15 @@ unchanged; this release is mainly the rebase, plus one versioning change.
 - The Open source libraries screen (About) now actually lists the libraries.
 - Upstream removed its online subtitle search (the Wyzie service is discontinued).
 - Toolchain: Gradle 9.6.0, compileSdk 37.
-
-### Fork layer re-checked after the rebase
-
-- The playlist sheet's list/grid toggle had to be re-ported: upstream's version still showed it in
-  landscape only. It stays available in **both** orientations (now with upstream's auto-mirrored
-  list icon).
-- Identity, signing, the single arm64 build without per-ABI version codes, the updater's target and
-  version parser, the black-yellow defaults and every portrait-parity item were verified intact.
+- Key navigation: upstream updated its internal key-event mapping.
 
 ## 1.2.9+8 — 2026-09-04
 
 Base: upstream mpvEx `1.2.9` (versionCode 129) — unchanged.
 
-### 保存復元 automation contract v2 — an open door, and app data that survives a clean phone
+### 白い熊 mpv拡張
+
+#### 保存復元 automation contract v2 — an open door, and app data that survives a clean phone
 
 **The token becomes opt-in.**
 
@@ -135,11 +168,17 @@ Base: upstream mpvEx `1.2.9` (versionCode 129) — unchanged.
   capturing a local `var`) that has been seen to crash AGP's lint analysis *after* Kotlin compiles
   cleanly — a whole wasted build to discover, and free to avoid.
 
+### Upstream mpvEx 1.2.9
+
+Unchanged — the base is still upstream mpvEx `1.2.9`.
+
 ## 1.2.9+5 — 2026-07-31
 
 Base: upstream mpvEx `1.2.9` (versionCode 129) — unchanged; upstream has had no commits since March.
 
-### 保存復元 automation — categories state their own default, and an export can be cancelled
+### 白い熊 mpv拡張
+
+#### 保存復元 automation — categories state their own default, and an export can be cancelled
 
 - **`LIST_CATEGORIES` now emits the contract's fourth field**, `id⇥label⇥parent⇥on|off`, with an
   empty third field on top-level items. The flag says whether an item **starts ticked**, so a
@@ -172,11 +211,17 @@ Base: upstream mpvEx `1.2.9` (versionCode 129) — unchanged; upstream has had n
   cancel broadcast stops it too, and it deletes its own partial file on failure or cancel, for both
   the configured-directory and the save-as destination. One way to unwind, not two.
 
+### Upstream mpvEx 1.2.9
+
+Unchanged — the base is still upstream mpvEx `1.2.9`.
+
 ## 1.2.9+4 — 2026-07-26 (first release)
 
 Base: upstream mpvEx `1.2.9` (versionCode 129).
 
-### Identity
+### 白い熊 mpv拡張
+
+#### Identity
 
 - Installed as `shiroikuma.mpvkakucho`, label **白い熊 mpv拡張** — side-by-side with stock mpvEx.
   The `app.marlboroadvance.mpvex` code namespace is deliberately unchanged so upstream rebases
@@ -191,7 +236,7 @@ Base: upstream mpvEx `1.2.9` (versionCode 129).
 - Upstream's "Donate" section (the upstream author's Ko-fi / PayPal / UPI details) is removed from
   the About screen.
 
-### The black-yellow theme is the default
+#### The black-yellow theme is the default
 
 - New **白い熊** app theme: pure black with pure yellow `#FFFF00` (not Material's amber `#FFEB3B`).
   It is listed first and is the **default**, alongside dark mode and AMOLED — a fresh install is
@@ -210,7 +255,7 @@ Base: upstream mpvEx `1.2.9` (versionCode 129).
 - Player overlay content is yellow under the house theme; other themes keep upstream's white, since
   a theme-derived colour would go dark and unreadable on the light ones.
 
-### 白い熊 mpv拡張 UI page
+#### 白い熊 mpv拡張 UI page
 
 A house-style customization page, reachable from **Settings → 白い熊 mpv拡張 UI** and by
 **long-pressing the settings cog** on any browser screen.
@@ -237,7 +282,7 @@ A house-style customization page, reachable from **Settings → 白い熊 mpv拡
   overlay dim are read live by the player itself, and the font/weight/scale ride on the app's
   typography.
 
-### Export / Import — one ZIP of everything settable
+#### Export / Import — one ZIP of everything settable
 
 The first section of the UI page, in the Kōjiki flow:
 
@@ -258,7 +303,7 @@ The first section of the UI page, in the Kōjiki flow:
   absent categories are skipped and prefs are merged key by key, so an old backup never destroys
   newer state it does not mention.
 
-### 保存復元 automation contract
+#### 保存復元 automation contract
 
 The sister-app state-export contract, so 自由作業盤 can back this app up headlessly:
 
@@ -273,7 +318,7 @@ The sister-app state-export contract, so 自由作業盤 can back this app up he
 - The token lives in a device-local prefs file that is **not** in the export, so it never travels
   in a backup ZIP.
 
-### Portrait parity — no baked-in portrait limits
+#### Portrait parity — no baked-in portrait limits
 
 Upstream treated portrait as a cut-down mode. On a wide/folding screen that is pure loss, so
 portrait now behaves exactly like landscape:
@@ -295,7 +340,7 @@ portrait now behaves exactly like landscape:
 - **Browser grid columns**: 1–8 in both orientations. Upstream capped portrait at 4 folder columns
   and 3 video columns while allowing landscape 5.
 
-### Build & packaging
+#### Build & packaging
 
 - Fork versioning: `versionName = "<upstream>+<BUILD_NUMBER>"`,
   `versionCode = <upstream> * 10000 + BUILD_NUMBER` (129 → `1290001`). Upstream's two literals are
@@ -309,7 +354,7 @@ portrait now behaves exactly like landscape:
   `shiroikuma-mpvkakucho_<version>_arm64-v8a.apk` and bumps `BUILD_NUMBER`.
 - `gradlew` marked executable (upstream tracks it as mode `100644`, so a fresh clone can't run it).
 
-### Fixes
+#### Fixes
 
 - **Chapters were invisible and unlistable.** Upstream 1.2.9 had deleted chapter markers from
   **both** seekbar renderers — `StandardSeekbar` (which draws the default *Thick* style and
@@ -328,3 +373,8 @@ portrait now behaves exactly like landscape:
   compared equal to every other. The comparator now parses the `+N` build tail, and the updater
   checks this fork's releases rather than upstream's (upstream builds are signed with a different
   key and could never install over ours).
+
+### Upstream mpvEx 1.2.9
+
+The whole of upstream mpvEx `1.2.9` (released 2026-03-10) — this is the first release of the
+fork, so everything upstream had up to that version is new here.
