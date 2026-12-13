@@ -1616,7 +1616,10 @@ class PlayerActivity :
     property: String,
     value: String,
   ) {
-    // Currently no String properties are handled
+    // shiroikuma fork: VP9 leaves the direct hardware path by itself (green plane on the Mate XT).
+    if (property == "video-format") {
+      app.marlboroadvance.mpvex.shiroikuma.Vp9HwdecFallback.onVideoFormat(value)
+    }
   }
 
   /**
