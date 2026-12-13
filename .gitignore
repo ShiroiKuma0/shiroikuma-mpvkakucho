@@ -19,7 +19,7 @@ app/release
 # Carries our signing password in plaintext — never commit it (keystore.properties_sample
 # documents the keys and IS tracked).
 /keystore.properties
-# CLAUDE.md and .claude/skills/ stay COMMITTED; only the local settings override is ignored.
+# CLAUDE.md stays COMMITTED; only the local settings override is ignored.
 .claude/settings.local.json
 .scratch/
 # Room writes its schema export under a directory named after the database CLASS
