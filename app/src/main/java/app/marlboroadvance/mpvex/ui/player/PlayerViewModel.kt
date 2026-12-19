@@ -377,16 +377,16 @@ class PlayerViewModel(
         val path =
           uri.resolveUri(host.context)
             ?: return@launch withContext(Dispatchers.Main) {
-              showToast("Failed to load audio file: Invalid URI")
+              showToast(host.context.getString(R.string.fork_player_toast_audio_invalid_uri))
             }
 
         MPVLib.command("audio-add", path, "cached")
         withContext(Dispatchers.Main) {
-          showToast("Audio track added")
+          showToast(host.context.getString(R.string.fork_player_toast_audio_added))
         }
       }.onFailure { e ->
         withContext(Dispatchers.Main) {
-          showToast("Failed to load audio: ${e.message}")
+          showToast(host.context.getString(R.string.fork_player_toast_audio_failed, e.message.toString()))
         }
         android.util.Log.e("PlayerViewModel", "Error adding audio", e)
       }
@@ -406,7 +406,7 @@ class PlayerViewModel(
 
         if (!isValidSubtitleFile(fileName)) {
           return@launch withContext(Dispatchers.Main) {
-            showToast("Invalid subtitle file format")
+            showToast(host.context.getString(R.string.invalid_subtitle_format))
           }
         }
 
@@ -440,13 +440,13 @@ class PlayerViewModel(
         val displayName = fileName.take(30).let { if (fileName.length > 30) "$it..." else it }
         if (!silent) {
           withContext(Dispatchers.Main) {
-            showToast("$displayName added")
+            showToast(host.context.getString(R.string.fork_player_toast_subtitle_added, displayName))
           }
         }
       }.onFailure {
         if (!silent) {
           withContext(Dispatchers.Main) {
-            showToast("Failed to load subtitle")
+            showToast(host.context.getString(R.string.fork_player_toast_subtitle_failed))
           }
         }
       }
@@ -1216,7 +1216,7 @@ class PlayerViewModel(
         // Check if file was created
         if (!tempFile.exists() || tempFile.length() == 0L) {
           withContext(Dispatchers.Main) {
-            Toast.makeText(context, "Failed to create screenshot", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.fork_player_toast_screenshot_failed), Toast.LENGTH_SHORT).show()
           }
           return@launch
         }
@@ -1309,7 +1309,7 @@ class PlayerViewModel(
         }
       } catch (e: Exception) {
         withContext(Dispatchers.Main) {
-          Toast.makeText(context, "Failed to save snapshot: ${e.message}", Toast.LENGTH_LONG).show()
+          Toast.makeText(context, context.getString(R.string.fork_player_toast_snapshot_save_failed, e.message.toString()), Toast.LENGTH_LONG).show()
         }
       } finally {
         _isSnapshotLoading.value = false
@@ -1765,7 +1765,7 @@ class PlayerViewModel(
     } else {
       MPVLib.command("vf", "remove", "@mpvex_hflip")
     }
-    playerUpdate.value = PlayerUpdates.ShowText(if (newMirrorState) "H-Flip On" else "H-Flip Off")
+    playerUpdate.value = PlayerUpdates.ShowText(host.context.getString(if (newMirrorState) R.string.fork_player_osd_hflip_on else R.string.fork_player_osd_hflip_off))
   }
 
   fun toggleVerticalFlip() {
@@ -1779,7 +1779,7 @@ class PlayerViewModel(
       MPVLib.command("vf", "remove", "@mpvex_vflip")
     }
 
-    playerUpdate.value = PlayerUpdates.ShowText(if (newState) "V-Flip On" else "V-Flip Off")
+    playerUpdate.value = PlayerUpdates.ShowText(host.context.getString(if (newState) R.string.fork_player_osd_vflip_on else R.string.fork_player_osd_vflip_off))
   }
 
   // ==================== Utility ====================

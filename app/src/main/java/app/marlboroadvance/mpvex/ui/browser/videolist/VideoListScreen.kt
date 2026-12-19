@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.videolist
 
+import androidx.compose.ui.res.stringResource
+import app.marlboroadvance.mpvex.R
 import android.content.Intent
 import android.os.Environment
 import androidx.activity.compose.BackHandler
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -169,10 +172,17 @@ data class VideoListScreen(
         }
       }
 
+    // 白い熊: the filter look — search text and the chosen state narrow the sorted list
+    var filterQuery by rememberSaveable { mutableStateOf("") }
+    var filterState by rememberSaveable { mutableStateOf<String?>(null) }
+    val shownVideosWithInfo = remember(sortedVideosWithInfo, filterQuery, filterState) {
+      app.marlboroadvance.mpvex.shiroikuma.filterVideos(sortedVideosWithInfo, filterQuery, filterState)
+    }
+
     // Selection manager
     val selectionManager =
       rememberSelectionManager(
-        items = sortedVideosWithInfo.map { it.video },
+        items = shownVideosWithInfo.map { it.video },
         getId = { it.id },
         onDeleteItems = { items, _ -> viewModel.deleteVideos(items) },
         onRenameItem = { video, newName -> viewModel.renameVideo(video, newName) },
@@ -271,6 +281,7 @@ data class VideoListScreen(
 
     Scaffold(
       topBar = {
+        Column {
         BrowserTopBar(
           title = displayFolderName,
           isInSelectionMode = selectionManager.isInSelectionMode,
@@ -310,13 +321,31 @@ data class VideoListScreen(
             { addToPlaylistDialogOpen.value = true }
           } else null,
         )
+        if (!selectionManager.isInSelectionMode && sortedVideosWithInfo.isNotEmpty()) {
+          app.marlboroadvance.mpvex.shiroikuma.VideoListFilterHead(
+            all = sortedVideosWithInfo,
+            shown = shownVideosWithInfo.size,
+            query = filterQuery,
+            onQuery = { filterQuery = it },
+            state = filterState,
+            onState = { filterState = it },
+            sortType = videoSortType,
+            sortOrder = videoSortOrder,
+            onSort = { type, order ->
+              browserPreferences.videoSortType.set(type)
+              browserPreferences.videoSortOrder.set(order)
+            },
+            modifier = Modifier.padding(bottom = 4.dp),
+          )
+        }
+        }
       },
       floatingActionButton = {
         val navigationBarHeight = app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight.current
         if (sortedVideosWithInfo.isNotEmpty()) {
           TooltipBox(
             positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = { PlainTooltip { Text("Play recently played or first video") } },
+            tooltip = { PlainTooltip { Text(stringResource(R.string.play_recently_played_or_first)) } },
             state = rememberTooltipState(),
           ) {
             FloatingActionButton(
@@ -343,7 +372,7 @@ data class VideoListScreen(
                 }
               },
             ) {
-              Icon(Icons.Filled.PlayArrow, contentDescription = "Play recently played or first video")
+              Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.play_recently_played_or_first))
             }
           }
         }
@@ -354,7 +383,7 @@ data class VideoListScreen(
       Box(modifier = Modifier.fillMaxSize()) {
         VideoListContent(
           folderId = bucketId,
-          videosWithInfo = sortedVideosWithInfo,
+          videosWithInfo = shownVideosWithInfo,
           isLoading = isLoading,
           hasCompletedInitialLoad = hasCompletedInitialLoad,
           isRefreshing = isRefreshing,
@@ -514,7 +543,7 @@ data class VideoListScreen(
       // Private Space Loading Dialog
       LoadingDialog(
         isOpen = movingToPrivateSpace.value,
-        message = "Moving to private space...",
+        message = stringResource(R.string.fork_browser_moving_to_private_space),
       )
 
       // Private Space Completion Dialog
@@ -523,15 +552,13 @@ data class VideoListScreen(
           onDismissRequest = { showPrivateSpaceCompletionDialog.value = false },
           title = {
             Text(
-              text = "Moved to Private Space",
+              text = stringResource(R.string.fork_browser_moved_to_private_space),
               style = MaterialTheme.typography.headlineSmall,
             )
           },
           text = {
             Text(
-              text =
-                "Successfully moved ${privateSpaceMovedCount.intValue} video(s) to private space.\n\n" +
-                  "To access private space, long press on the app name at the top of the main screen.",
+              text = stringResource(R.string.fork_browser_moved_to_private_space_message, privateSpaceMovedCount.intValue),
               style = MaterialTheme.typography.bodyMedium,
             )
           },
@@ -539,7 +566,7 @@ data class VideoListScreen(
             androidx.compose.material3.Button(
               onClick = { showPrivateSpaceCompletionDialog.value = false },
             ) {
-              Text("Close")
+              Text(stringResource(R.string.close))
             }
           },
         )
@@ -635,8 +662,8 @@ private fun VideoListContent(
       ) {
         EmptyState(
           icon = Icons.Filled.VideoLibrary,
-          title = "No videos in this folder",
-          message = "Videos you add to this folder will appear here",
+          title = stringResource(R.string.fork_browser_no_videos_in_directory),
+          message = stringResource(R.string.fork_browser_videos_added_appear_here),
         )
       }
     }
@@ -880,7 +907,7 @@ private fun VideoSortDialog(
 
   val folderGridColumnSelector = if (mediaLayoutMode == MediaLayoutMode.GRID) {
     GridColumnSelector(
-      label = "Folder Grid Columns (${if (isLandscape) "Landscape" else "Portrait"})",
+      label = if (isLandscape) stringResource(R.string.fork_browser_directory_grid_columns_landscape) else stringResource(R.string.fork_browser_directory_grid_columns_portrait),
       currentValue = folderGridColumns,
       onValueChange = {
         if (isLandscape) browserPreferences.folderGridColumnsLandscape.set(it)
@@ -893,7 +920,7 @@ private fun VideoSortDialog(
 
   val videoGridColumnSelector = if (mediaLayoutMode == MediaLayoutMode.GRID) {
     GridColumnSelector(
-      label = "Grid Columns (${if (isLandscape) "Landscape" else "Portrait"})",
+      label = if (isLandscape) stringResource(R.string.fork_browser_grid_columns_landscape) else stringResource(R.string.fork_browser_grid_columns_portrait),
       currentValue = videoGridColumns,
       onValueChange = {
         if (isLandscape) browserPreferences.videoGridColumnsLandscape.set(it)
@@ -904,10 +931,19 @@ private fun VideoSortDialog(
     )
   } else null
 
+  val forkSortShortest = stringResource(R.string.fork_browser_shortest)
+  val forkSortLongest = stringResource(R.string.fork_browser_longest)
+  val forkSortOldest = stringResource(R.string.fork_browser_oldest)
+  val forkSortNewest = stringResource(R.string.fork_browser_newest)
+  val forkSortSmallest = stringResource(R.string.fork_browser_smallest)
+  val forkSortBiggest = stringResource(R.string.fork_browser_biggest)
+  val forkSortAsc = stringResource(R.string.fork_browser_asc)
+  val forkSortDesc = stringResource(R.string.fork_browser_desc)
+
   SortDialog(
     isOpen = isOpen,
     onDismiss = onDismiss,
-    title = "Sort & View Options",
+    title = stringResource(R.string.fork_browser_sort_view_options),
     sortType = sortType.displayName,
     onSortTypeChange = { typeName ->
       VideoSortType.entries.find { it.displayName == typeName }?.let(onSortTypeChange)
@@ -933,16 +969,16 @@ private fun VideoSortDialog(
     getLabelForType = { type, _ ->
       when (type) {
         VideoSortType.Title.displayName -> Pair("A-Z", "Z-A")
-        VideoSortType.Duration.displayName -> Pair("Shortest", "Longest")
-        VideoSortType.Date.displayName -> Pair("Oldest", "Newest")
-        VideoSortType.Size.displayName -> Pair("Smallest", "Biggest")
-        else -> Pair("Asc", "Desc")
+        VideoSortType.Duration.displayName -> Pair(forkSortShortest, forkSortLongest)
+        VideoSortType.Date.displayName -> Pair(forkSortOldest, forkSortNewest)
+        VideoSortType.Size.displayName -> Pair(forkSortSmallest, forkSortBiggest)
+        else -> Pair(forkSortAsc, forkSortDesc)
       }
     },
     viewModeSelector = ViewModeSelector(
-      label = "View Mode",
-      firstOptionLabel = "Folder",
-      secondOptionLabel = "Tree",
+      label = stringResource(R.string.fork_browser_view_mode),
+      firstOptionLabel = stringResource(R.string.fork_browser_directory),
+      secondOptionLabel = stringResource(R.string.fork_browser_tree),
       firstOptionIcon = Icons.Filled.ViewModule,
       secondOptionIcon = Icons.Filled.AccountTree,
       isFirstOptionSelected = folderViewMode == FolderViewMode.AlbumView,
@@ -953,9 +989,9 @@ private fun VideoSortDialog(
       },
     ),
     layoutModeSelector = ViewModeSelector(
-      label = "Layout",
-      firstOptionLabel = "List",
-      secondOptionLabel = "Grid",
+      label = stringResource(R.string.fork_browser_layout),
+      firstOptionLabel = stringResource(R.string.fork_browser_list),
+      secondOptionLabel = stringResource(R.string.fork_browser_grid),
       firstOptionIcon = Icons.AutoMirrored.Filled.ViewList,
       secondOptionIcon = Icons.Filled.GridView,
       isFirstOptionSelected = mediaLayoutMode == MediaLayoutMode.LIST,
@@ -968,12 +1004,12 @@ private fun VideoSortDialog(
     visibilityToggles =
       listOf(
         VisibilityToggle(
-          label = "Thumbnails",
+          label = stringResource(R.string.fork_browser_thumbnails),
           checked = showThumbnails,
           onCheckedChange = { browserPreferences.showVideoThumbnails.set(it) },
         ),
         VisibilityToggle(
-          label = "Subtitle Indicator",
+          label = stringResource(R.string.fork_browser_subtitle_indicator),
           checked = showSubtitleIndicator,
           onCheckedChange = {
             browserPreferences.showSubtitleIndicator.set(it)
@@ -982,22 +1018,22 @@ private fun VideoSortDialog(
           },
         ),
         VisibilityToggle(
-          label = "Full Name",
+          label = stringResource(R.string.fork_browser_full_name),
           checked = unlimitedNameLines,
           onCheckedChange = { appearancePreferences.unlimitedNameLines.set(it) },
         ),
         VisibilityToggle(
-          label = "Size",
+          label = stringResource(R.string.fork_browser_size),
           checked = showSizeChip,
           onCheckedChange = { browserPreferences.showSizeChip.set(it) },
         ),
         VisibilityToggle(
-          label = "Resolution",
+          label = stringResource(R.string.fork_browser_resolution),
           checked = showResolutionChip,
           onCheckedChange = { browserPreferences.showResolutionChip.set(it) },
         ),
         VisibilityToggle(
-          label = "Framerate",
+          label = stringResource(R.string.fork_browser_framerate),
           checked = showFramerateInResolution,
           onCheckedChange = {
             browserPreferences.showFramerateInResolution.set(it)
@@ -1006,7 +1042,7 @@ private fun VideoSortDialog(
           },
         ),
         VisibilityToggle(
-          label = "Date",
+          label = stringResource(R.string.fork_browser_date),
           checked = showDateChip,
           onCheckedChange = { browserPreferences.showDateChip.set(it) },
         ),

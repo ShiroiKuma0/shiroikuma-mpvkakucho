@@ -141,7 +141,7 @@ object SettingsSearchScreen : Screen {
                             IconButton(onClick = { searchQuery = "" }) {
                                 Icon(
                                     imageVector = Icons.Outlined.Clear,
-                                    contentDescription = "Clear",
+                                    contentDescription = stringResource(R.string.fork_pref_search_clear),
                                     tint = MaterialTheme.colorScheme.outline,
                                 )
                             }
@@ -288,7 +288,7 @@ private fun SearchResultItem(
                 }
 
                 Text(
-                    text = preference.category,
+                    text = stringResource(preference.category),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
                 )

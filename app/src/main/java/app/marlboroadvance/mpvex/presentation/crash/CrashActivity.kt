@@ -30,12 +30,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledIconButton
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.Button
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.OutlinedButton
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,6 +75,11 @@ import java.io.File
 import java.io.InputStreamReader
 
 class CrashActivity : ComponentActivity() {
+  // shiroikuma fork: the app's own language (Android before 13 has no per-app language of its own).
+  override fun attachBaseContext(newBase: android.content.Context) {
+    super.attachBaseContext(app.marlboroadvance.mpvex.shiroikuma.sk.SkLanguage.wrap(newBase))
+  }
+
   private val clipboardManager by lazy { getSystemService(CLIPBOARD_SERVICE) as ClipboardManager }
   private var logcat: String = ""
   private val appearancePreferences: AppearancePreferences by inject()

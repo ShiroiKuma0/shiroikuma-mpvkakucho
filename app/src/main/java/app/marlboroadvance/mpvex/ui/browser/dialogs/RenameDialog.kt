@@ -1,19 +1,21 @@
 package app.marlboroadvance.mpvex.ui.browser.dialogs
 
+import androidx.compose.ui.res.stringResource
+import app.marlboroadvance.mpvex.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.AlertDialog
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -47,16 +49,19 @@ fun RenameDialog(
     focusRequester.requestFocus()
   }
 
+  val forkNameEmpty = stringResource(R.string.fork_browser_name_empty)
+  val forkNameInvalid = stringResource(R.string.fork_browser_name_invalid_chars)
+
   fun validateAndConfirm() {
     when {
       baseName.value.isBlank() -> {
         isError.value = true
-        errorMessage.value = "Name cannot be empty"
+        errorMessage.value = forkNameEmpty
       }
 
       baseName.value.contains("/") || baseName.value.contains("\\") -> {
         isError.value = true
-        errorMessage.value = "Name cannot contain / or \\"
+        errorMessage.value = forkNameInvalid
       }
 
       else -> {
@@ -70,7 +75,7 @@ fun RenameDialog(
     onDismissRequest = onDismiss,
     title = {
       Text(
-        text = "Rename $itemType",
+        text = stringResource(R.string.fork_browser_rename_title, forkBrowserItemNoun(itemType, 1)),
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
       )
@@ -92,7 +97,7 @@ fun RenameDialog(
               Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester),
-            label = { Text("New name", fontWeight = FontWeight.Medium) },
+            label = { Text(stringResource(R.string.new_name), fontWeight = FontWeight.Medium) },
             singleLine = false,
             maxLines = 5,
             isError = isError.value,
@@ -131,7 +136,7 @@ fun RenameDialog(
         shape = MaterialTheme.shapes.extraLarge,
       ) {
         Text(
-          text = "Rename",
+          text = stringResource(R.string.rename),
           fontWeight = FontWeight.Bold,
         )
       }
@@ -141,7 +146,7 @@ fun RenameDialog(
         onClick = onDismiss,
         shape = MaterialTheme.shapes.extraLarge,
       ) {
-        Text("Cancel", fontWeight = FontWeight.Medium)
+        Text(stringResource(R.string.generic_cancel), fontWeight = FontWeight.Medium)
       }
     },
     containerColor = MaterialTheme.colorScheme.surface,

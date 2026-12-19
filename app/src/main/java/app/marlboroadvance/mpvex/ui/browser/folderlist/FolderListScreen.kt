@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.folderlist
 
+import app.marlboroadvance.mpvex.R
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -195,6 +196,9 @@ object FolderListScreen : Screen {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
 
+    // 白い熊: the search field is always there; typing is what searches
+    LaunchedEffect(searchQuery) { isSearching = searchQuery.isNotBlank() }
+
     // Search logic
     LaunchedEffect(searchQuery, isSearching) {
       if (isSearching && searchQuery.isNotBlank()) {
@@ -322,49 +326,7 @@ object FolderListScreen : Screen {
 
     Scaffold(
       topBar = {
-        if (isSearching) {
-          SearchBar(
-            inputField = {
-              SearchBarDefaults.InputField(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                onSearch = { },
-                expanded = false,
-                onExpandedChange = { },
-                placeholder = { Text("Search folders and videos...") },
-                leadingIcon = {
-                  Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = "Search",
-                  )
-                },
-                trailingIcon = {
-                  IconButton(
-                    onClick = {
-                      isSearching = false
-                      searchQuery = ""
-                    },
-                  ) {
-                    Icon(
-                      imageVector = Icons.Filled.Close,
-                      contentDescription = "Cancel",
-                    )
-                  }
-                },
-                modifier = Modifier.focusRequester(focusRequester),
-              )
-            },
-            expanded = false,
-            onExpandedChange = { },
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(28.dp),
-            tonalElevation = 6.dp,
-          ) {
-            // Empty content for SearchBar
-          }
-        } else {
+        Column {
           BrowserTopBar(
             title = stringResource(app.marlboroadvance.mpvex.R.string.app_name),
             isInSelectionMode = selectionManager.isInSelectionMode,
@@ -373,7 +335,6 @@ object FolderListScreen : Screen {
             onBackClick = null,
             onCancelSelection = { selectionManager.clear() },
             onSortClick = { sortDialogOpen.value = true },
-            onSearchClick = { isSearching = !isSearching },
             onSettingsClick = {
               backstack.add(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
             },
@@ -437,6 +398,21 @@ object FolderListScreen : Screen {
             onInvertSelection = { selectionManager.invertSelection() },
             onDeselectAll = { selectionManager.clear() },
           )
+          if (!selectionManager.isInSelectionMode) {
+            app.marlboroadvance.mpvex.shiroikuma.FolderListFilterHead(
+              total = videoFolders.size,
+              shown = if (isSearching) searchResults.size else videoFolders.size,
+              query = searchQuery,
+              onQuery = { searchQuery = it },
+              sortType = folderSortType,
+              sortOrder = folderSortOrder,
+              onSort = { type, order ->
+                browserPreferences.folderSortType.set(type)
+                browserPreferences.folderSortOrder.set(order)
+              },
+              modifier = Modifier.padding(bottom = 4.dp),
+            )
+          }
         }
       },
       floatingActionButton = {
@@ -452,7 +428,7 @@ object FolderListScreen : Screen {
                   TooltipAnchorPosition.Above
                 }
               ),
-              tooltip = { PlainTooltip { Text("Toggle menu") } },
+              tooltip = { PlainTooltip { Text(stringResource(R.string.toggle_menu)) } },
               state = rememberTooltipState(),
             ) {
               ToggleFloatingActionButton(
@@ -483,7 +459,7 @@ object FolderListScreen : Screen {
               filePicker.launch(arrayOf("video/*"))
             },
             icon = { Icon(Icons.Filled.FileOpen, contentDescription = null) },
-            text = { Text(text = "Open File") },
+            text = { Text(text = stringResource(R.string.open_file)) },
           )
 
           FloatingActionButtonMenuItem(
@@ -498,7 +474,7 @@ object FolderListScreen : Screen {
               }
             },
             icon = { Icon(Icons.Filled.History, contentDescription = null) },
-            text = { Text(text = "Recently Played") },
+            text = { Text(text = stringResource(R.string.pref_advanced_enable_recently_played_title)) },
           )
 
           FloatingActionButtonMenuItem(
@@ -507,7 +483,7 @@ object FolderListScreen : Screen {
               showLinkDialog.value = true
             },
             icon = { Icon(Icons.Filled.Link, contentDescription = null) },
-            text = { Text(text = "Open Link") },
+            text = { Text(text = stringResource(R.string.open_link)) },
           )
         }
       },
@@ -530,8 +506,8 @@ object FolderListScreen : Screen {
                   // No results
                   EmptyState(
                     icon = Icons.Filled.Search,
-                    title = "No results found",
-                    message = "No folders or videos match your search query",
+                    title = stringResource(R.string.fork_browser_no_results_found),
+                    message = stringResource(R.string.fork_browser_no_match_directories_videos),
                     modifier = Modifier.fillMaxSize(),
                   )
                 } else {
@@ -676,14 +652,14 @@ private fun FolderListContent(
         if (showLoading) {
           LoadingState(
             icon = Icons.Filled.Folder,
-            title = "Scanning for videos...",
-            message = scanStatus ?: "Please wait while we search your device",
+            title = stringResource(R.string.fork_browser_scanning_for_videos),
+            message = scanStatus ?: stringResource(R.string.fork_browser_please_wait_searching),
           )
         } else if (showEmpty) {
           EmptyState(
             icon = Icons.Filled.Folder,
-            title = "No video folders found",
-            message = "Add some video files to your device to see them here",
+            title = stringResource(R.string.fork_browser_no_video_directories),
+            message = stringResource(R.string.fork_browser_add_videos_hint),
           )
         }
       }
@@ -906,7 +882,7 @@ private fun FolderSortDialog(
 
   val folderGridColumnSelector = if (mediaLayoutMode == MediaLayoutMode.GRID) {
     GridColumnSelector(
-      label = "Grid Columns (${if (isLandscape) "Landscape" else "Portrait"})",
+      label = if (isLandscape) stringResource(R.string.fork_browser_grid_columns_landscape) else stringResource(R.string.fork_browser_grid_columns_portrait),
       currentValue = folderGridColumns,
       onValueChange = {
         if (isLandscape) browserPreferences.folderGridColumnsLandscape.set(it)
@@ -921,7 +897,7 @@ private fun FolderSortDialog(
 
   val videoGridColumnSelector = if (mediaLayoutMode == MediaLayoutMode.GRID) {
     GridColumnSelector(
-      label = "Video Grid Columns (${if (isLandscape) "Landscape" else "Portrait"})",
+      label = if (isLandscape) stringResource(R.string.fork_browser_video_grid_columns_landscape) else stringResource(R.string.fork_browser_video_grid_columns_portrait),
       currentValue = videoGridColumns,
       onValueChange = {
         if (isLandscape) browserPreferences.videoGridColumnsLandscape.set(it)
@@ -935,10 +911,17 @@ private fun FolderSortDialog(
 
   val isAlbumView = folderViewMode == FolderViewMode.AlbumView
 
+  val forkSortOldest = stringResource(R.string.fork_browser_oldest)
+  val forkSortNewest = stringResource(R.string.fork_browser_newest)
+  val forkSortSmallest = stringResource(R.string.fork_browser_smallest)
+  val forkSortLargest = stringResource(R.string.fork_browser_largest)
+  val forkSortAsc = stringResource(R.string.fork_browser_asc)
+  val forkSortDesc = stringResource(R.string.fork_browser_desc)
+
   SortDialog(
     isOpen = isOpen,
     onDismiss = onDismiss,
-    title = if (isAlbumView) "Sort & View Options" else "View Options",
+    title = if (isAlbumView) stringResource(R.string.fork_browser_sort_view_options) else stringResource(R.string.fork_browser_view_options),
     sortType = sortType.displayName,
     onSortTypeChange = { typeName ->
       FolderSortType.entries
@@ -962,16 +945,16 @@ private fun FolderSortDialog(
     getLabelForType = { type, _ ->
       when (type) {
         FolderSortType.Title.displayName -> Pair("A-Z", "Z-A")
-        FolderSortType.Date.displayName -> Pair("Oldest", "Newest")
-        FolderSortType.Size.displayName -> Pair("Smallest", "Largest")
-        else -> Pair("Asc", "Desc")
+        FolderSortType.Date.displayName -> Pair(forkSortOldest, forkSortNewest)
+        FolderSortType.Size.displayName -> Pair(forkSortSmallest, forkSortLargest)
+        else -> Pair(forkSortAsc, forkSortDesc)
       }
     },
     showSortOptions = isAlbumView,
     viewModeSelector = ViewModeSelector(
-      label = "View Mode",
-      firstOptionLabel = "Folder",
-      secondOptionLabel = "Tree",
+      label = stringResource(R.string.fork_browser_view_mode),
+      firstOptionLabel = stringResource(R.string.fork_browser_directory),
+      secondOptionLabel = stringResource(R.string.fork_browser_tree),
       firstOptionIcon = Icons.Filled.ViewModule,
       secondOptionIcon = Icons.Filled.AccountTree,
       isFirstOptionSelected = folderViewMode == FolderViewMode.AlbumView,
@@ -982,9 +965,9 @@ private fun FolderSortDialog(
       },
     ),
     layoutModeSelector = ViewModeSelector(
-      label = "Layout",
-      firstOptionLabel = "List",
-      secondOptionLabel = "Grid",
+      label = stringResource(R.string.fork_browser_layout),
+      firstOptionLabel = stringResource(R.string.fork_browser_list),
+      secondOptionLabel = stringResource(R.string.fork_browser_grid),
       firstOptionIcon = Icons.AutoMirrored.Filled.ViewList,
       secondOptionIcon = Icons.Filled.GridView,
       isFirstOptionSelected = mediaLayoutMode == MediaLayoutMode.LIST,
@@ -996,32 +979,32 @@ private fun FolderSortDialog(
     ),
     visibilityToggles = listOf(
       VisibilityToggle(
-        label = "Full Name",
+        label = stringResource(R.string.fork_browser_full_name),
         checked = unlimitedNameLines,
         onCheckedChange = { appearancePreferences.unlimitedNameLines.set(it) },
       ),
       VisibilityToggle(
-        label = "Path",
+        label = stringResource(R.string.path),
         checked = showFolderPath,
         onCheckedChange = { browserPreferences.showFolderPath.set(it) },
       ),
       VisibilityToggle(
-        label = "Total Videos",
+        label = stringResource(R.string.fork_browser_total_videos),
         checked = showTotalVideosChip,
         onCheckedChange = { browserPreferences.showTotalVideosChip.set(it) },
       ),
       VisibilityToggle(
-        label = "Total Duration",
+        label = stringResource(R.string.fork_browser_total_duration),
         checked = showTotalDurationChip,
         onCheckedChange = { browserPreferences.showTotalDurationChip.set(it) },
       ),
       VisibilityToggle(
-        label = "Folder Size",
+        label = stringResource(R.string.fork_browser_directory_size),
         checked = showTotalSizeChip,
         onCheckedChange = { browserPreferences.showTotalSizeChip.set(it) },
       ),
       VisibilityToggle(
-        label = "Date",
+        label = stringResource(R.string.fork_browser_date),
         checked = showDateChip,
         onCheckedChange = { browserPreferences.showDateChip.set(it) },
       ),

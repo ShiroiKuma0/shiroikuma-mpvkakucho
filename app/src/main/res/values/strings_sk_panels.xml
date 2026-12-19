@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- shiroikuma fork: the strings of the house look of the player's panels (subtitle and video settings, delays). -->
+<resources>
+    <string name="sk_pn_bold">Bold</string>
+    <string name="sk_pn_italic">Italic</string>
+    <string name="sk_pn_align_left">Align left</string>
+    <string name="sk_pn_align_center">Centre</string>
+    <string name="sk_pn_align_right">Align right</string>
+</resources>

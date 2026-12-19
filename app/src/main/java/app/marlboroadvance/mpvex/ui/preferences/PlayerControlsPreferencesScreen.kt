@@ -19,17 +19,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.AlertDialog
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,7 +54,7 @@ import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.ListPreference
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
-import me.zhanghai.compose.preference.SwitchPreference
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.SwitchPreference
 import app.marlboroadvance.mpvex.ui.preferences.components.PlayerButtonChip
 import org.koin.compose.koinInject
 
@@ -126,7 +126,7 @@ object PlayerControlsPreferencesScreen : Screen {
           // shiroikuma fork: one set of regions for both orientations — upstream split this into a
           // "Landscape Controls" section plus a portrait-only single strip.
           item {
-            PreferenceSectionHeader(title = "Player Controls (portrait & landscape)")
+            PreferenceSectionHeader(title = stringResource(R.string.fork_pref_controls_section_regions))
           }
           
           item {
@@ -163,7 +163,7 @@ object PlayerControlsPreferencesScreen : Screen {
           
           // Seekbar Section
           item {
-            PreferenceSectionHeader(title = "Seekbar Style")
+            PreferenceSectionHeader(title = stringResource(R.string.fork_pref_controls_seekbar_style))
           }
 
           item {
@@ -196,7 +196,7 @@ object PlayerControlsPreferencesScreen : Screen {
           
           // Appearance Section
           item {
-            PreferenceSectionHeader(title = "Appearance")
+            PreferenceSectionHeader(title = stringResource(R.string.pref_appearance_title))
           }
           
           item {
@@ -226,6 +226,7 @@ object PlayerControlsPreferencesScreen : Screen {
               
               PreferenceDivider()
               
+              val customLabel = stringResource(R.string.pref_gesture_double_tap_custom)
               ListPreference(
                 value = if (isCustomTimeValue) -1 else playerTimeToDisappear,
                 onValueChange = { newValue ->
@@ -239,7 +240,7 @@ object PlayerControlsPreferencesScreen : Screen {
                 values = predefinedTimeValues + listOf(-1),
                 valueToText = { value ->
                   if (value == -1) {
-                    AnnotatedString("Custom")
+                    AnnotatedString(customLabel)
                   } else {
                     AnnotatedString("$value ms")
                   }
@@ -248,7 +249,7 @@ object PlayerControlsPreferencesScreen : Screen {
                 summary = {
                   Text(
                     text = if (isCustomTimeValue) {
-                      "Custom ($playerTimeToDisappear ms)"
+                      stringResource(R.string.fork_pref_controls_hide_time_custom_value, playerTimeToDisappear)
                     } else {
                       "$playerTimeToDisappear ms"
                     },
@@ -268,13 +269,13 @@ object PlayerControlsPreferencesScreen : Screen {
                       .verticalScroll(rememberScrollState()),
                   ) {
                     Text(
-                      text = "Enter custom hide time in milliseconds",
+                      text = stringResource(R.string.fork_pref_controls_hide_time_custom_prompt),
                       modifier = Modifier.padding(bottom = 8.dp),
                     )
                     OutlinedTextField(
                       value = customTimeValue,
                       onValueChange = { customTimeValue = it },
-                      label = { Text("Milliseconds") },
+                      label = { Text(stringResource(R.string.milliseconds)) },
                       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                       modifier = Modifier.fillMaxWidth(),
                       singleLine = true,
@@ -332,7 +333,7 @@ object PlayerControlsPreferencesScreen : Screen {
       IconButton(onClick = onClick) {
         Icon(
           imageVector = Icons.Outlined.Edit,
-          contentDescription = "Edit $title",
+          contentDescription = stringResource(R.string.fork_pref_controls_edit_region, title),
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
@@ -355,7 +356,7 @@ object PlayerControlsPreferencesScreen : Screen {
     ) {
       if (buttons.isEmpty()) {
         Text(
-          "None", // TODO: strings
+          stringResource(R.string.pref_gesture_double_tap_none),
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.outline,
         )

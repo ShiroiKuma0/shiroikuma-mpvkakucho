@@ -11,12 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreTime
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.filled.*
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,6 +27,13 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.shiroikuma.TrackLabel
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkActionPill
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkChoiceChip
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkChoicePill
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkPanelHeading
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 import app.marlboroadvance.mpvex.preferences.AudioChannels
 import app.marlboroadvance.mpvex.preferences.AudioPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
@@ -56,38 +63,42 @@ fun AudioTracksSheet(
         stringResource(R.string.player_sheets_add_ext_audio),
         onAddAudioTrack,
         actions = {
-          IconButton(onClick = onOpenDelayPanel) {
-            Icon(Icons.Default.MoreTime, null)
-          }
+          SkActionPill(stringResource(R.string.sk_trk_delay), Icons.Default.MoreTime, SkUi.color(SkRole.ICON_CONTACT), onClick = onOpenDelayPanel)
         },
       )
+      SkPanelHeading(stringResource(R.string.sk_trk_audio_tracks), Icons.Default.MusicNote, SkUi.color(SkRole.PANEL_AUDIO),
+        modifier = Modifier.padding(horizontal = 12.dp), count = tracks.size)
     },
     track = {
       AudioTrackRow(
+        track = it,
         title = getTrackTitle(it),
         isSelected = it.isSelected,
         onClick = { onSelect(it) },
       )
     },
     footer = {
-      Column(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(MaterialTheme.spacing.medium)
-      ) {
-        Spacer(modifier = Modifier.height(MaterialTheme.spacing.medium))
-        Text(
-          text = stringResource(id = R.string.pref_audio_channels),
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.primary
-        )
-        Spacer(modifier = Modifier.height(MaterialTheme.spacing.smaller))
-        LazyRow(
-          horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-        ) {
+      Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        SkPanelHeading(stringResource(id = R.string.pref_audio_channels), Icons.Default.SurroundSound, SkUi.color(SkRole.ICON_CALL))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           items(AudioChannels.entries) {
-            FilterChip(
-              selected = audioChannels == it,
+            SkChoiceChip(
+              label = stringResource(id = it.title),
+              chosen = audioChannels == it,
+              icon = when (it) {
+                AudioChannels.Auto, AudioChannels.AutoSafe -> Icons.Default.AutoMode
+                AudioChannels.Mono -> Icons.Default.LooksOne
+                AudioChannels.Stereo -> Icons.Default.LooksTwo
+                AudioChannels.ReverseStereo -> Icons.Default.SwapHoriz
+              },
+              tint = SkUi.color(
+                when (it) {
+                  AudioChannels.Auto, AudioChannels.AutoSafe -> SkRole.ICON_CALL
+                  AudioChannels.Mono -> SkRole.ICON_CONTACT
+                  AudioChannels.Stereo -> SkRole.ICON_MESSAGE
+                  AudioChannels.ReverseStereo -> SkRole.ICON_SHARE
+                },
+              ),
               onClick = {
                 audioPreferences.audioChannels.set(it)
                 if (it == AudioChannels.ReverseStereo) {
@@ -97,8 +108,6 @@ fun AudioTracksSheet(
                 }
                 MPVLib.setPropertyString(it.property, it.value)
               },
-              label = { Text(text = stringResource(id = it.title)) },
-              leadingIcon = null,
             )
           }
         }
@@ -114,24 +123,17 @@ fun AudioTrackRow(
   isSelected: Boolean,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
+  track: TrackNode? = null,
 ) {
-  Row(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .clickable(onClick = onClick)
-        .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-  ) {
-    RadioButton(
-      isSelected,
-      onClick,
-    )
-    Text(
-      title,
-      fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Normal,
-      fontStyle = if (isSelected) FontStyle.Italic else FontStyle.Normal,
-    )
-  }
+  // 白い熊: one of several — a full-width pill, the chosen one thick and bold; language, codec and channels as tags.
+  SkChoicePill(
+    title = if (track != null) "" else title,
+    icon = Icons.Default.MusicNote,
+    tint = SkUi.color(SkRole.PANEL_AUDIO),
+    chosen = isSelected,
+    modifier = modifier.padding(horizontal = 12.dp),
+    lead = { if (track != null) TrackLabel(track, isSelected) },
+    tags = { if (track != null) app.marlboroadvance.mpvex.shiroikuma.AudioTrackTags(track) },
+    onClick = onClick,
+  )
 }

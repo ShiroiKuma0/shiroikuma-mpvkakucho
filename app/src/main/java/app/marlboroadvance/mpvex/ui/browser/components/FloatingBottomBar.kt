@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.components
 
+import androidx.compose.ui.res.stringResource
+import app.marlboroadvance.mpvex.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,7 +20,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -77,7 +79,7 @@ fun BrowserBottomBar(
         ) {
           Icon(
             Icons.Filled.ContentCopy, 
-            contentDescription = "Copy",
+            contentDescription = stringResource(R.string.copy),
             modifier = Modifier.size(24.dp)
           )
         }
@@ -93,7 +95,7 @@ fun BrowserBottomBar(
         ) {
           Icon(
             Icons.AutoMirrored.Filled.DriveFileMove, 
-            contentDescription = "Move",
+            contentDescription = stringResource(R.string.fork_browser_move),
             modifier = Modifier.size(24.dp)
           )
         }
@@ -109,7 +111,7 @@ fun BrowserBottomBar(
         ) {
           Icon(
             Icons.Filled.DriveFileRenameOutline, 
-            contentDescription = "Rename",
+            contentDescription = stringResource(R.string.rename),
             modifier = Modifier.size(24.dp)
           )
         }
@@ -122,7 +124,7 @@ fun BrowserBottomBar(
         ) {
           Icon(
             Icons.AutoMirrored.Filled.PlaylistAdd, 
-            contentDescription = "Add to Playlist",
+            contentDescription = stringResource(R.string.fork_browser_add_to_playlist),
             modifier = Modifier.size(24.dp)
           )
         }
@@ -138,7 +140,7 @@ fun BrowserBottomBar(
         ) {
           Icon(
             Icons.Filled.Delete, 
-            contentDescription = "Delete",
+            contentDescription = stringResource(R.string.delete),
             modifier = Modifier.size(24.dp)
           )
         }

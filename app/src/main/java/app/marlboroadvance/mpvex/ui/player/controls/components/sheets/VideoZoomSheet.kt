@@ -13,13 +13,24 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.OpenWith
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.ZoomIn
+import androidx.compose.ui.unit.sp
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkDivider
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkPanelHeading
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkPill
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkSwitchRow
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.Button
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.OutlinedButton
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -109,9 +120,16 @@ private fun ZoomVideoSheet(
       modifier
         .fillMaxWidth()
         .verticalScroll(rememberScrollState())
-        .padding(vertical = MaterialTheme.spacing.medium),
-    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        .padding(bottom = 6.dp),
+    verticalArrangement = Arrangement.spacedBy(3.dp),
   ) {
+    SkPanelHeading(
+      title = stringResource(id = R.string.player_sheets_zoom_slider_label),
+      icon = Icons.Outlined.ZoomIn,
+      tint = SkUi.color(SkRole.ICON_VIEW),
+      modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
+    )
+
     // Zoom slider with +/- buttons
     Row(
       modifier =
@@ -128,7 +146,7 @@ private fun ZoomVideoSheet(
         },
         modifier = Modifier.size(36.dp),
       ) {
-        Icon(Icons.Default.Remove, contentDescription = "Decrease zoom", modifier = Modifier.size(18.dp))
+        Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.fork_player_zoom_decrease), tint = SkUi.color(SkRole.ICON_BLOCK), modifier = Modifier.size(18.dp))
       }
 
       SliderItem(
@@ -148,14 +166,11 @@ private fun ZoomVideoSheet(
         },
         modifier = Modifier.size(36.dp),
       ) {
-        Icon(Icons.Default.Add, contentDescription = "Increase zoom", modifier = Modifier.size(18.dp))
+        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.fork_player_zoom_increase), tint = SkUi.color(SkRole.ICON_CALL), modifier = Modifier.size(18.dp))
       }
     }
 
-    HorizontalDivider(
-      modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
-      color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-    )
+    SkDivider(Modifier.padding(horizontal = MaterialTheme.spacing.medium), SkRole.PANEL_CARD_FRAME)
 
     // Pan & Zoom toggle + action buttons
     Column(
@@ -163,21 +178,18 @@ private fun ZoomVideoSheet(
         Modifier
           .fillMaxWidth()
           .padding(horizontal = MaterialTheme.spacing.medium),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+      verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
       // Pan & Zoom toggle
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
+      SkSwitchRow(
+        on = panAndZoomEnabled,
+        onToggle = { onPanAndZoomToggle(!panAndZoomEnabled) },
       ) {
-        Switch(
-          checked = panAndZoomEnabled,
-          onCheckedChange = onPanAndZoomToggle,
-        )
-        Spacer(modifier = Modifier.width(8.dp))
+        Icon(Icons.Outlined.OpenWith, null, tint = SkUi.color(SkRole.ICON_CONTACT), modifier = Modifier.size(20.dp))
         Text(
-          text = "Pan & Zoom",
-          style = MaterialTheme.typography.bodyMedium,
-          color = if (panAndZoomEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+          text = stringResource(R.string.fork_player_pan_and_zoom),
+          color = SkUi.color(SkRole.PANEL_TEXT),
+          fontSize = 15.sp,
         )
       }
 
@@ -186,21 +198,24 @@ private fun ZoomVideoSheet(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        OutlinedButton(
-          onClick = onSetAsDefault,
+        SkPill(
+          label = stringResource(R.string.set_as_default),
+          icon = Icons.Outlined.CheckCircle,
+          iconTint = SkUi.color(SkRole.ICON_CALL),
           enabled = !isDefault,
-          modifier = Modifier.weight(1f),
-        ) {
-          Text(stringResource(R.string.set_as_default), style = MaterialTheme.typography.labelMedium)
-        }
+          main = true,
+          textSize = 14.sp,
+          onClick = onSetAsDefault,
+        )
 
-        Button(
-          onClick = onReset,
+        SkPill(
+          label = stringResource(R.string.generic_reset),
+          icon = Icons.Outlined.RestartAlt,
+          iconTint = SkUi.color(SkRole.ICON_DELETE),
           enabled = !isZero,
-          modifier = Modifier.weight(1f),
-        ) {
-          Text(stringResource(R.string.generic_reset), style = MaterialTheme.typography.labelMedium)
-        }
+          textSize = 14.sp,
+          onClick = onReset,
+        )
       }
     }
   }

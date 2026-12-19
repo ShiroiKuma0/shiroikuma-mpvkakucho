@@ -115,7 +115,7 @@ object PreferencesScreen : Screen {
           
           // UI & Appearance Section
           item {
-            PreferenceSectionHeader(title = "UI & Appearance")
+            PreferenceSectionHeader(title = stringResource(R.string.fork_pref_main_ui_appearance))
           }
           
           item {
@@ -123,10 +123,10 @@ object PreferencesScreen : Screen {
               // shiroikuma fork: the house UI page — first in the section, and also reachable by
               // long-pressing the settings cog on the main screen.
               Preference(
-                title = { Text(text = "白い熊 mpv拡張 UI") },
+                title = { Text(text = stringResource(R.string.sk_ui_title)) },
                 summary = {
                   Text(
-                    text = "Colours, fonts, sizes, borders — and Export / Import of everything settable",
+                    text = stringResource(R.string.fork_pref_main_sk_ui_summary),
                     color = MaterialTheme.colorScheme.outline,
                   )
                 },
@@ -185,7 +185,7 @@ object PreferencesScreen : Screen {
           
           // Playback & Controls Section
           item {
-            PreferenceSectionHeader(title = "Playback & Controls")
+            PreferenceSectionHeader(title = stringResource(R.string.fork_pref_main_playback_controls))
           }
           
           item {
@@ -234,7 +234,7 @@ object PreferencesScreen : Screen {
           
           // File Management Section
           item {
-            PreferenceSectionHeader(title = "File Management")
+            PreferenceSectionHeader(title = stringResource(R.string.fork_pref_main_file_management))
           }
           
           item {
@@ -262,7 +262,7 @@ object PreferencesScreen : Screen {
           
           // Media Settings Section
           item {
-            PreferenceSectionHeader(title = "Media Settings")
+            PreferenceSectionHeader(title = stringResource(R.string.fork_pref_main_media_settings))
           }
           
           item {
@@ -332,7 +332,7 @@ object PreferencesScreen : Screen {
           
           // Advanced & About Section
           item {
-            PreferenceSectionHeader(title = "Advanced & About")
+            PreferenceSectionHeader(title = stringResource(R.string.fork_pref_main_advanced_about))
           }
           
           item {

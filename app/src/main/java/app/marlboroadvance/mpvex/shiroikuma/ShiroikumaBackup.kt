@@ -108,7 +108,7 @@ object ShiroikumaBackup {
 
     /** SharedPreferences file backing each prefs-based category. */
     private fun prefsFileFor(context: Context, cat: Cat): String? = when (cat) {
-        Cat.UI -> ShiroikumaUiStore.PREFS_FILE
+        Cat.UI -> app.marlboroadvance.mpvex.shiroikuma.sk.SkUi.PREFS
         Cat.SETTINGS -> "${context.packageName}_preferences"
         else -> null
     }
@@ -271,11 +271,11 @@ object ShiroikumaBackup {
                 when (cat) {
                     Cat.UI -> {
                         if (Cat.UI in selected) {
-                            zip.writeJson("${cat.id}.json", prefsJson(context, ShiroikumaUiStore.PREFS_FILE))
+                            zip.writeJson("${cat.id}.json", prefsJson(context, app.marlboroadvance.mpvex.shiroikuma.sk.SkUi.PREFS))
                             written += cat.id
                         }
                         if (Cat.UI_FONTS in selected) {
-                            val fonts = ShiroikumaUiStore.fontsDir().listFiles()?.filter { it.isFile }.orEmpty()
+                            val fonts = app.marlboroadvance.mpvex.shiroikuma.sk.SkFonts.dir(context).listFiles()?.filter { it.isFile && !it.name.startsWith(".") }.orEmpty() // ".": links to the phone's own fonts, never carried
                             fonts.forEach { f ->
                                 checkCancelled()
                                 zip.putNextEntry(ZipEntry("$FONTS_DIR/${f.name}"))
@@ -378,7 +378,7 @@ object ShiroikumaBackup {
 
     // ---- import --------------------------------------------------------------------------------
 
-    data class ImportResult(val summaryLines: List<String>)
+    data class ImportResult(val summaryLines: List<String>, val restored: List<Pair<Cat, Int?>> = emptyList())
 
     /**
      * The categories an archive actually carries — read from its entries, not from its manifest.
@@ -439,6 +439,7 @@ object ShiroikumaBackup {
     ): ImportResult {
         val selected = cats.ifEmpty { Cat.entries.toSet() }
         val lines = mutableListOf<String>()
+        val restored = mutableListOf<Pair<Cat, Int?>>()
         var totalRead = 0L
         var fontsRestored = 0
 
@@ -458,7 +459,7 @@ object ShiroikumaBackup {
                             if (Cat.UI_FONTS in selected) {
                                 val fileName = name.substringAfterLast('/')
                                 if (fileName.isNotEmpty()) {
-                                    File(ShiroikumaUiStore.fontsDir(), fileName).writeBytes(data)
+                                    File(app.marlboroadvance.mpvex.shiroikuma.sk.SkFonts.dir(context), fileName).writeBytes(data)
                                     fontsRestored++
                                 }
                             }
@@ -472,6 +473,7 @@ object ShiroikumaBackup {
                                     Cat.UI, Cat.SETTINGS -> {
                                         restorePrefs(context, prefsFileFor(context, cat)!!, obj)
                                         lines += cat.label
+                                        restored += cat to null
                                     }
                                     else -> {
                                         var rows = 0
@@ -479,6 +481,7 @@ object ShiroikumaBackup {
                                             obj.optJSONArray(t)?.let { rows += restoreTable(db, t, it) }
                                         }
                                         lines += "${cat.label} — $rows rows"
+                                        restored += cat to rows
                                     }
                                 }
                             }
@@ -490,11 +493,16 @@ object ShiroikumaBackup {
             }
         }
 
-        if (fontsRestored > 0) lines += "${Cat.UI_FONTS.label} — $fontsRestored files"
+        if (fontsRestored > 0) {
+            lines += "${Cat.UI_FONTS.label} — $fontsRestored files"
+            restored += Cat.UI_FONTS to fontsRestored
+        }
         // The UI prefs file was rewritten underneath the in-memory store.
-        ShiroikumaUiStore.reload()
+        app.marlboroadvance.mpvex.shiroikuma.sk.SkUi.reload()
+        app.marlboroadvance.mpvex.shiroikuma.sk.SkUi.fontsChanged()
+        app.marlboroadvance.mpvex.shiroikuma.sk.SkLanguage.applyStored(context)
         if (lines.isEmpty()) lines += "Nothing matched the selected categories."
-        return ImportResult(lines)
+        return ImportResult(lines, restored)
     }
 
     private fun restorePrefs(context: Context, fileName: String, obj: JSONObject) {

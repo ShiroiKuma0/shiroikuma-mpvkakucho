@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
+import androidx.compose.ui.res.stringResource
+import app.marlboroadvance.mpvex.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
@@ -45,6 +47,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import kotlinx.coroutines.delay
 
@@ -68,31 +72,29 @@ fun SpeedControlSlider(
     kotlin.math.abs(it - currentSpeed) < 0.05f 
   }.coerceIn(0, speedPresets.size - 1)
   
-  val primaryColor = MaterialTheme.colorScheme.primary
-  val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+  val primaryColor = SkUi.color(SkRole.SLIDER_ACTIVE)
+  val onSurfaceColor = SkUi.color(SkRole.PANEL_TEXT)
+  val trackColor = SkUi.color(SkRole.SLIDER_TRACK)
   // Use a Surface with less rounded corners instead of CircleShape
   Surface(
     shape = RoundedCornerShape(12.dp),
-    color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-    contentColor = MaterialTheme.colorScheme.onSurface,
+    color = SkUi.color(SkRole.PANEL_GROUND),
+    contentColor = SkUi.color(SkRole.PANEL_TEXT),
     tonalElevation = 0.dp,
     shadowElevation = 0.dp,
-    border = BorderStroke(
-      1.dp,
-      MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-    ),
+    border = BorderStroke(1.25.dp, SkUi.color(SkRole.PANEL_FRAME)),
     modifier = modifier.animateContentSize(),
   ) {
     Box(
       modifier = Modifier.padding(
-        vertical = MaterialTheme.spacing.small,
-        horizontal = MaterialTheme.spacing.medium,
+        vertical = 5.dp,
+        horizontal = 12.dp,
       ),
       contentAlignment = Alignment.Center,
     ) {
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
       ) {
             // Speed labels - compact version
             Row(
@@ -128,7 +130,7 @@ fun SpeedControlSlider(
               
               // Background track
               drawLine(
-                color = onSurfaceColor.copy(alpha = 0.35f),
+                color = trackColor,
                 start = Offset(0f, centerY),
                 end = Offset(trackWidth, centerY),
                 strokeWidth = trackHeight,
@@ -168,13 +170,15 @@ fun SpeedControlSlider(
           Icon(
             imageVector = Icons.Filled.FastForward,
             contentDescription = null,
+            tint = SkUi.color(SkRole.ICON_CALL),
             modifier = Modifier.size(16.dp),
           )
           Text(
-            text = "${currentSpeed.format()}x Speed Playing",
+            text = stringResource(R.string.fork_player_speed_playing, currentSpeed.format()),
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.bodyLarge,
+            color = SkUi.color(SkRole.PANEL_TITLE),
             modifier = Modifier.padding(start = 4.dp),
           )
         }
@@ -200,20 +204,20 @@ fun CompactSpeedIndicator(
     horizontalArrangement = Arrangement.Center,
     modifier = modifier
       .background(
-        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
+        color = SkUi.color(SkRole.PANEL_GROUND),
         shape = RoundedCornerShape(100.dp)
       )
       .border(
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        BorderStroke(1.25.dp, SkUi.color(SkRole.PANEL_FRAME)),
         shape = RoundedCornerShape(100.dp)
       )
-      .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small)
+      .padding(horizontal = 12.dp, vertical = 5.dp)
   ) {
     Icon(
       imageVector = Icons.Filled.FastForward,
       contentDescription = null,
       modifier = Modifier.size(16.dp),
-      tint = MaterialTheme.colorScheme.onSurface 
+      tint = SkUi.color(SkRole.ICON_CALL),
     )
     Text(
       text = "${currentSpeed.format()}x",
@@ -221,7 +225,7 @@ fun CompactSpeedIndicator(
       fontWeight = FontWeight.Bold,
       style = MaterialTheme.typography.bodyLarge,
       modifier = Modifier.padding(start = 4.dp),
-      color = MaterialTheme.colorScheme.onSurface // Explicitly set color
+      color = SkUi.color(SkRole.PANEL_TITLE),
     )
   }
 }

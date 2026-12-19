@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.cards
 
+import androidx.compose.ui.res.stringResource
+import app.marlboroadvance.mpvex.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -47,7 +49,7 @@ fun PlaylistCard(
   // Create a custom chip renderer for playlist type
   val customChipRenderer: @Composable () -> Unit = {
     // Add the playlist type chip (Network or Local)
-    val chipText = if (playlist.isM3uPlaylist) "Network" else "Local"
+    val chipText = if (playlist.isM3uPlaylist) stringResource(R.string.network) else stringResource(R.string.fork_browser_local)
 
     // Use Material Design theme colors
     val materialTheme = androidx.compose.material3.MaterialTheme.colorScheme

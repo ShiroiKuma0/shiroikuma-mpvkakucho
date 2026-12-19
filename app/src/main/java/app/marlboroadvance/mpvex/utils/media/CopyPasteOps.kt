@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.utils.media
 
+import app.marlboroadvance.mpvex.R
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -179,7 +180,8 @@ object CopyPasteOps {
         Log.e(TAG, "Copy operation failed: ${e.message}", e)
         _operationProgress.value =
           _operationProgress.value.copy(
-            error = e.message ?: "Unknown error occurred",
+            error = e.message ?: context.getString(R.string.fork_common_unknown_error),
+
           )
         Result.failure(e)
       }
@@ -260,7 +262,8 @@ object CopyPasteOps {
         Log.e(TAG, "Move operation failed: ${e.message}", e)
         _operationProgress.value =
           _operationProgress.value.copy(
-            error = e.message ?: "Unknown error occurred",
+            error = e.message ?: context.getString(R.string.fork_common_unknown_error),
+
           )
         Result.failure(e)
       }
@@ -289,7 +292,8 @@ object CopyPasteOps {
         Log.e(TAG, "Copy (tree) failed: ${e.message}", e)
         _operationProgress.value =
           _operationProgress.value.copy(
-            error = e.message ?: "Unknown error occurred",
+            error = e.message ?: context.getString(R.string.fork_common_unknown_error),
+
           )
         Result.failure(e)
       }
@@ -337,7 +341,8 @@ object CopyPasteOps {
         Log.e(TAG, "Move (tree) failed: ${e.message}", e)
         _operationProgress.value =
           _operationProgress.value.copy(
-            error = e.message ?: "Unknown error occurred",
+            error = e.message ?: context.getString(R.string.fork_common_unknown_error),
+
           )
         Result.failure(e)
       }

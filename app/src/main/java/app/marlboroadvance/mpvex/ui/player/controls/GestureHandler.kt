@@ -1,6 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls
 
 import androidx.compose.animation.core.Animatable
+import app.marlboroadvance.mpvex.ui.theme.playerTextColor
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -135,6 +136,8 @@ fun GestureHandler(
   var lastTapRegion by remember { mutableStateOf<String?>(null) }
   var pendingSingleTapRegion by remember { mutableStateOf<String?>(null) }
   var pendingSingleTapPosition by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
+  // shiroikuma fork: whether that tap fell in the lowest part of the screen, where it only calls the controls.
+  var pendingSingleTapInControlsZone by remember { mutableStateOf(false) }
   val doubleTapTimeout = 250L
   val multiTapContinueWindow = 650L
 
@@ -153,13 +156,21 @@ fun GestureHandler(
         if (useSingleTapForCenter && isCenterTap) {
           viewModel.handleCenterSingleTap()
         } else {
-          if (panelShown != Panels.None && !allowGesturesInPanels) {
+          // shiroikuma fork: the tap's two actions are settable on the UI page; a tap that only
+          // closes an open panel does not also pause.
+          val closedPanel = panelShown != Panels.None && !allowGesturesInPanels
+          if (closedPanel) {
             viewModel.panelShown.update { Panels.None }
           }
-          if (controlsShown) {
-            viewModel.hideControls()
-          } else {
-            viewModel.showControls()
+          if (gesturePreferences.tapShowsControls.get() || pendingSingleTapInControlsZone) {
+            if (controlsShown) {
+              viewModel.hideControls()
+            } else {
+              viewModel.showControls()
+            }
+          }
+          if (gesturePreferences.tapTogglesPlayback.get() && !closedPanel && !pendingSingleTapInControlsZone) {
+            viewModel.pauseUnpause()
           }
         }
         pendingSingleTapRegion = null
@@ -318,6 +329,11 @@ fun GestureHandler(
                   lastTapRegion = region
                   pendingSingleTapRegion = region
                   pendingSingleTapPosition = downPosition
+                  // The box is inset by 48 dp on every side; the zone is measured on the whole screen.
+                  val inset = 48.dp.toPx()
+                  val zone = gesturePreferences.tapControlsOnlyZone.get().coerceIn(0, 100) / 100f
+                  val screenHeight = size.height + 2 * inset
+                  pendingSingleTapInControlsZone = zone > 0f && downPosition.y + inset >= screenHeight * (1f - zone)
                   wasConsumedByTapGesture = true
                   pointer.consume()
                   // Don't execute single tap action yet - wait to see if second tap comes
@@ -988,7 +1004,7 @@ fun DoubleTapToSeekOvals(
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
-                        color = Color.White,
+                        color = playerTextColor,
                         modifier = Modifier.scale(scale)
                     )
                 } else {
@@ -997,7 +1013,7 @@ fun DoubleTapToSeekOvals(
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
-                        color = Color.White,
+                        color = playerTextColor,
                         modifier = Modifier.scale(scale)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1051,7 +1067,7 @@ fun CombiningChevronsAnimation(
               Icon(
                 imageVector = if (isRight) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                 contentDescription = null,
-                tint = Color.White,
+                tint = playerTextColor,
                 modifier = Modifier.size(48.dp)
             )
             
@@ -1090,7 +1106,7 @@ fun MovingChevron(
     Icon(
         imageVector = if (isRight) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.AutoMirrored.Filled.KeyboardArrowLeft,
         contentDescription = null,
-        tint = Color.White,
+        tint = playerTextColor,
         modifier = Modifier
             .size(48.dp)
             .alpha(alpha)

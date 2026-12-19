@@ -115,7 +115,9 @@ import app.marlboroadvance.mpvex.ui.player.controls.components.SpeedControlSlide
 import app.marlboroadvance.mpvex.ui.player.controls.components.TextPlayerUpdate
 import app.marlboroadvance.mpvex.ui.player.controls.components.VolumeSlider
 import app.marlboroadvance.mpvex.ui.player.controls.components.sheets.toFixed
-import app.marlboroadvance.mpvex.shiroikuma.ShiroikumaUiStore
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkSize
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 import app.marlboroadvance.mpvex.ui.theme.AppTheme
 import app.marlboroadvance.mpvex.ui.theme.SHIROIKUMA_YELLOW
 import app.marlboroadvance.mpvex.ui.theme.controlColor
@@ -255,9 +257,8 @@ fun PlayerControls(
   }
 
   // shiroikuma fork: the overlay dim strength is the UI page's "Player -> Overlay dim" knob.
-  val uiPrefsForOverlay by ShiroikumaUiStore.prefs.collectAsState()
   val transparentOverlay by animateFloatAsState(
-    if (controlsShown && !areControlsLocked) uiPrefsForOverlay.overlayDimPct / 100f else 0f,
+    if (controlsShown && !areControlsLocked) SkUi.size(SkSize.OVERLAY_DIM) / 100f else 0f,
     animationSpec = playerControlsExitAnimationSpec(),
     label = "controls_transparent_overlay",
   )
@@ -275,7 +276,7 @@ fun PlayerControls(
   // light themes).
   val activeAppTheme by appearancePreferences.appTheme.collectAsState()
   val playerContentColor =
-    if (activeAppTheme == AppTheme.Shiroikuma) SHIROIKUMA_YELLOW else Color.White
+    if (activeAppTheme == AppTheme.Shiroikuma) SkUi.color(SkRole.PLAYER_TEXT) else Color.White
 
   CompositionLocalProvider(
     LocalRippleConfiguration provides playerRippleConfiguration,
@@ -296,10 +297,10 @@ fun PlayerControls(
             .fillMaxSize()
             .background(
               Brush.verticalGradient(
-                Pair(0f, Color.Black),
+                Pair(0f, SkUi.color(SkRole.PLAYER_DIM)),
                 Pair(.4f, Color.Transparent),
                 Pair(.6f, Color.Transparent),
-                Pair(1f, Color.Black),
+                Pair(1f, SkUi.color(SkRole.PLAYER_DIM)),
               ),
               alpha = transparentOverlay,
             ),
@@ -544,7 +545,7 @@ fun PlayerControls(
             is PlayerUpdates.VideoZoom -> {
               val zoomPercentage = (videoZoom * 100).toInt()
               TextPlayerUpdate(
-                text = String.format("Zoom:%3d%%", zoomPercentage), 
+                text = stringResource(R.string.fork_player_osd_zoom, zoomPercentage), 
                 modifier = Modifier, // Let content size determine width
               )
             }
@@ -561,13 +562,13 @@ fun PlayerControls(
             is PlayerUpdates.RepeatMode -> {
               val mode = (currentPlayerUpdate as PlayerUpdates.RepeatMode).mode
               val text = when (mode) {
-                app.marlboroadvance.mpvex.ui.player.RepeatMode.OFF -> "Repeat: Off"
-                app.marlboroadvance.mpvex.ui.player.RepeatMode.ONE -> "Repeat: Current file"
+                app.marlboroadvance.mpvex.ui.player.RepeatMode.OFF -> stringResource(R.string.fork_player_osd_repeat_off)
+                app.marlboroadvance.mpvex.ui.player.RepeatMode.ONE -> stringResource(R.string.fork_player_osd_repeat_current_file)
                 app.marlboroadvance.mpvex.ui.player.RepeatMode.ALL -> {
                   if (playlistMode && viewModel.hasPlaylistSupport()) {
-                    "Repeat: All playlist"
+                    stringResource(R.string.fork_player_osd_repeat_all_playlist)
                   } else {
-                    "Repeat: Current file"
+                    stringResource(R.string.fork_player_osd_repeat_current_file)
                   }
                 }
               }
@@ -578,12 +579,12 @@ fun PlayerControls(
               val enabled = (currentPlayerUpdate as PlayerUpdates.Shuffle).enabled
               val text = if (enabled) {
                 if (playlistMode && viewModel.hasPlaylistSupport()) {
-                  "Shuffle: On"
+                  stringResource(R.string.fork_player_osd_shuffle_on)
                 } else {
-                  "Shuffle: Not available"
+                  stringResource(R.string.fork_player_osd_shuffle_not_available)
                 }
               } else {
-                "Shuffle: Off"
+                stringResource(R.string.fork_player_osd_shuffle_off)
               }
               TextPlayerUpdate(text)
             }
@@ -591,9 +592,9 @@ fun PlayerControls(
             is PlayerUpdates.FrameInfo -> {
               val frameInfo = (currentPlayerUpdate as PlayerUpdates.FrameInfo)
               val text = if (frameInfo.totalFrames > 0) {
-                "Frame: ${frameInfo.currentFrame}/${frameInfo.totalFrames}"
+                stringResource(R.string.fork_player_osd_frame_of_total, frameInfo.currentFrame, frameInfo.totalFrames)
               } else {
-                "Frame: ${frameInfo.currentFrame}"
+                stringResource(R.string.fork_player_osd_frame, frameInfo.currentFrame)
               }
               TextPlayerUpdate(text)
             }
@@ -698,7 +699,7 @@ fun PlayerControls(
                   ) {
                     Icon(
                       imageVector = Icons.Default.SkipPrevious,
-                      contentDescription = "Previous",
+                      contentDescription = stringResource(R.string.pref_gesture_media_previous),
                       tint =
                         if (viewModel.hasPrevious()) {
                           if (hideBackground) controlColor else MaterialTheme.colorScheme.onSurface
@@ -796,7 +797,7 @@ fun PlayerControls(
                   ) {
                     Icon(
                       imageVector = Icons.Default.SkipNext,
-                      contentDescription = "Next",
+                      contentDescription = stringResource(R.string.pref_gesture_media_next),
                       tint =
                         if (viewModel.hasNext()) {
                           if (hideBackground) controlColor else MaterialTheme.colorScheme.onSurface

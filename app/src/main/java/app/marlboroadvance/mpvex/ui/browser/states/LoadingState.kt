@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.browser.states
 
+import androidx.compose.ui.res.stringResource
+import app.marlboroadvance.mpvex.R
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -35,8 +37,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun LoadingState(
   icon: ImageVector = Icons.Filled.FolderOpen,
-  title: String = "Scanning for videos...",
-  message: String = "Please wait while we search your device",
+  title: String = stringResource(R.string.fork_browser_scanning_for_videos),
+  message: String = stringResource(R.string.fork_browser_please_wait_searching),
   modifier: Modifier = Modifier,
 ) {
   // Animated alpha for subtle pulsing effect (same as EmptyState)

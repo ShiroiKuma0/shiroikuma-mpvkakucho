@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.repository
 
+import app.marlboroadvance.mpvex.R
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
@@ -522,7 +523,8 @@ object MediaFileRepository {
           val primaryCount = cachedRecursiveCounts[primaryPath] ?: cachedFolderCounts.values.sum()
           roots.add(
             FileSystemItem.Folder(
-              name = "Internal Storage",
+              name = context.getString(R.string.fork_util_internal_storage),
+
               path = primaryPath,
               lastModified = primaryStorage.lastModified(),
               videoCount = primaryCount,

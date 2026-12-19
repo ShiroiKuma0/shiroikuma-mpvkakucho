@@ -1,18 +1,31 @@
 package app.marlboroadvance.mpvex.ui.theme
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import app.marlboroadvance.mpvex.preferences.AppearancePreferences
+import app.marlboroadvance.mpvex.preferences.preference.collectAsState
+import org.koin.compose.koinInject
 import androidx.compose.ui.graphics.Color
-import app.marlboroadvance.mpvex.shiroikuma.ShiroikumaUiStore
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 
 // shiroikuma fork: the player-control tint used when "hide player buttons background" is on.
 // Upstream drew these white and hard-coded it; it is now a live read of the 白い熊 mpv拡張 UI
 // page's "Player → Control tint" knob, so moving that slider repaints the player controls at once.
 val controlColor: Color
+  @Composable get() = SkUi.color(SkRole.PLAYER_ICON)
+
+// shiroikuma fork: the text the player draws over the video — times, seek amounts, the unlock
+// slider, badges. Upstream pinned it to white; under the house theme it is the UI page's
+// "Player → Text" role, and every other theme keeps upstream's white.
+val playerTextColor: Color
+  @Composable get() = if (isHouseTheme) SkUi.color(SkRole.PLAYER_TEXT) else Color.White
+
+/** shiroikuma fork: whether the black-yellow house theme is the chosen one (the default). */
+val isHouseTheme: Boolean
   @Composable get() {
-    val prefs by ShiroikumaUiStore.prefs.collectAsState()
-    return Color(prefs.playerControlTint)
+    val theme by koinInject<AppearancePreferences>().appTheme.collectAsState()
+    return theme == AppTheme.Shiroikuma
   }
 val primaryLight = Color(0xFF794F81)
 val onPrimaryLight = Color(0xFFFFFFFF)

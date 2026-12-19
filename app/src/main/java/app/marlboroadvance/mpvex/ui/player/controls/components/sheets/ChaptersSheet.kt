@@ -1,21 +1,20 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkChoicePill
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkTag
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
@@ -55,7 +54,7 @@ fun ChaptersSheet(
     onDismissRequest = onDismissRequest,
     modifier =
       modifier
-        .padding(vertical = MaterialTheme.spacing.medium),
+        .padding(vertical = 4.dp),
   )
 }
 
@@ -67,28 +66,13 @@ fun ChapterTrack(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Row(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .clickable(onClick = onClick)
-        .padding(vertical = MaterialTheme.spacing.smaller, horizontal = MaterialTheme.spacing.medium),
-    horizontalArrangement = Arrangement.SpaceBetween,
-  ) {
-    Text(
-      stringResource(R.string.player_sheets_track_title_wo_lang, index + 1, chapter.name),
-      fontStyle = if (selected) FontStyle.Italic else FontStyle.Normal,
-      fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal,
-      color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-      maxLines = 1,
-      modifier = Modifier.weight(1f),
-      overflow = TextOverflow.Ellipsis,
-    )
-    Text(
-      Utils.prettyTime(chapter.start.toInt()),
-      fontStyle = if (selected) FontStyle.Italic else FontStyle.Normal,
-      fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal,
-      color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-    )
-  }
+  SkChoicePill(
+    title = stringResource(R.string.player_sheets_track_title_wo_lang, index + 1, chapter.name),
+    icon = Icons.Outlined.Bookmarks,
+    tint = SkUi.color(if (selected) SkRole.ICON_CALL else SkRole.ICON_CONTACT),
+    chosen = selected,
+    modifier = modifier.padding(horizontal = MaterialTheme.spacing.medium),
+    tags = { SkTag(Utils.prettyTime(chapter.start.toInt()), SkUi.color(SkRole.TEXT_NOTE)) },
+    onClick = onClick,
+  )
 }

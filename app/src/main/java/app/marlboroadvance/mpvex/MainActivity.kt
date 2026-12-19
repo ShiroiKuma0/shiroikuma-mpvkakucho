@@ -54,6 +54,16 @@ import org.koin.android.ext.android.inject
  * Main entry point for the application
  */
 class MainActivity : ComponentActivity() {
+  // shiroikuma fork: the app's own language (Android before 13 has no per-app language of its own).
+  override fun attachBaseContext(newBase: android.content.Context) {
+    super.attachBaseContext(app.marlboroadvance.mpvex.shiroikuma.sk.SkLanguage.wrap(newBase))
+  }
+
+  companion object {
+    const val EXTRA_OPEN = "shiroikuma.open"
+    const val OPEN_SETTINGS = "settings"
+  }
+
   private val appearancePreferences by inject<AppearancePreferences>()
   private val networkRepository by inject<NetworkRepository>()
   
@@ -149,6 +159,13 @@ class MainActivity : ComponentActivity() {
   @Composable
   fun Navigator() {
     val backstack = rememberNavBackStack(MainScreen)
+    // shiroikuma fork: the UI page opened over the player hands its "App settings" link here.
+    LaunchedEffect(Unit) {
+      if (intent?.getStringExtra(EXTRA_OPEN) == OPEN_SETTINGS) {
+        intent.removeExtra(EXTRA_OPEN)
+        backstack.add(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
+      }
+    }
 
     @Suppress("UNCHECKED_CAST")
     val typedBackstack = backstack as NavBackStack<Screen>

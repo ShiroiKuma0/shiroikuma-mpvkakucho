@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.networkstreaming
 
+import app.marlboroadvance.mpvex.R
 import android.app.Application
 import android.content.Intent
 import android.util.Log
@@ -50,7 +51,7 @@ class NetworkBrowserViewModel(
 
       try {
         val connection = repository.getConnectionById(connectionId)
-          ?: throw Exception("Connection not found")
+          ?: throw Exception(application.getString(R.string.fork_browser_connection_not_found))
 
         repository.listFiles(connection, currentPath)
           .onSuccess { fileList ->
@@ -60,10 +61,10 @@ class NetworkBrowserViewModel(
             )
           }
           .onFailure { e ->
-            _error.value = e.message ?: "Unknown error"
+            _error.value = e.message ?: application.getString(R.string.fork_browser_unknown_error)
           }
       } catch (e: Exception) {
-        _error.value = e.message ?: "Unknown error"
+        _error.value = e.message ?: application.getString(R.string.fork_browser_unknown_error)
       } finally {
         _isLoading.value = false
       }
@@ -79,7 +80,7 @@ class NetworkBrowserViewModel(
     viewModelScope.launch {
       try {
         val connection = repository.getConnectionById(connectionId)
-          ?: throw Exception("Connection not found")
+          ?: throw Exception(application.getString(R.string.fork_browser_connection_not_found))
 
         // Use proxy server for protocols that need seeking support
         val useProxy = connection.protocol in PROXY_PROTOCOLS
@@ -120,7 +121,7 @@ class NetworkBrowserViewModel(
         application.startActivity(intent)
       } catch (e: Exception) {
         Log.e(TAG, "Error playing video", e)
-        _error.value = e.message ?: "Unknown error"
+        _error.value = e.message ?: application.getString(R.string.fork_browser_unknown_error)
       }
     }
   }

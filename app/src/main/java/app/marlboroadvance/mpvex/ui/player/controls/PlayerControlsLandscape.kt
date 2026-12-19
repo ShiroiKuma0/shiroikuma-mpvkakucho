@@ -20,7 +20,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import app.marlboroadvance.mpvex.shiroikuma.ShiroikumaUiStore
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkSize
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -172,11 +173,10 @@ fun TopRightPlayerControlsLandscape(
   activity: PlayerActivity,
 ) {
   // shiroikuma fork: button size and the gap between buttons come from the 白い熊 mpv拡張 UI page.
-  val uiPrefs by ShiroikumaUiStore.prefs.collectAsState()
   Row(
     modifier = Modifier.horizontalScroll(rememberScrollState()),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(uiPrefs.playerButtonGapDp.dp),
+    horizontalArrangement = Arrangement.spacedBy(SkUi.dp(SkSize.BUTTON_GAP)),
   ) {
     buttons.forEach { button ->
       RenderPlayerButton(
@@ -196,7 +196,7 @@ fun TopRightPlayerControlsLandscape(
         onOpenPanel = onOpenPanel,
         viewModel = viewModel,
         activity = activity,
-        buttonSize = uiPrefs.playerButtonSizeDp.dp,
+        buttonSize = SkUi.dp(SkSize.BUTTON_SIZE),
       )
     }
   }
@@ -221,11 +221,10 @@ fun BottomRightPlayerControlsLandscape(
   activity: PlayerActivity,
 ) {
   // shiroikuma fork: button size and the gap between buttons come from the 白い熊 mpv拡張 UI page.
-  val uiPrefs by ShiroikumaUiStore.prefs.collectAsState()
   Row(
     modifier = Modifier.horizontalScroll(rememberScrollState()),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(uiPrefs.playerButtonGapDp.dp),
+    horizontalArrangement = Arrangement.spacedBy(SkUi.dp(SkSize.BUTTON_GAP)),
   ) {
     buttons.forEach { button ->
       RenderPlayerButton(
@@ -245,7 +244,7 @@ fun BottomRightPlayerControlsLandscape(
         onOpenPanel = onOpenPanel,
         viewModel = viewModel,
         activity = activity,
-        buttonSize = uiPrefs.playerButtonSizeDp.dp,
+        buttonSize = SkUi.dp(SkSize.BUTTON_SIZE),
       )
     }
   }
@@ -270,11 +269,10 @@ fun BottomLeftPlayerControlsLandscape(
   activity: PlayerActivity,
 ) {
   // shiroikuma fork: button size and the gap between buttons come from the 白い熊 mpv拡張 UI page.
-  val uiPrefs by ShiroikumaUiStore.prefs.collectAsState()
   Row(
     modifier = Modifier.horizontalScroll(rememberScrollState()),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(uiPrefs.playerButtonGapDp.dp),
+    horizontalArrangement = Arrangement.spacedBy(SkUi.dp(SkSize.BUTTON_GAP)),
   ) {
     buttons.forEach { button ->
       RenderPlayerButton(
@@ -294,7 +292,7 @@ fun BottomLeftPlayerControlsLandscape(
         onOpenPanel = onOpenPanel,
         viewModel = viewModel,
         activity = activity,
-        buttonSize = uiPrefs.playerButtonSizeDp.dp,
+        buttonSize = SkUi.dp(SkSize.BUTTON_SIZE),
       )
     }
   }

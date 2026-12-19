@@ -30,7 +30,7 @@ import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.ListPreference
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import me.zhanghai.compose.preference.SliderPreference
-import me.zhanghai.compose.preference.SwitchPreference
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.SwitchPreference
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 
@@ -74,7 +74,7 @@ object PlayerPreferencesScreen : Screen {
         ) {
           // General Section
           item {
-            PreferenceSectionHeader(title = "General")
+            PreferenceSectionHeader(title = stringResource(R.string.general))
           }
           
           item {
@@ -118,13 +118,13 @@ object PlayerPreferencesScreen : Screen {
               SwitchPreference(
                 value = autoplayNextVideo,
                 onValueChange = preferences.autoplayNextVideo::set,
-                title = { Text(text = "Autoplay next video") },
+                title = { Text(text = stringResource(R.string.pref_autoplay_next_video_title)) },
                 summary = {
                   Text(
                     text = if (autoplayNextVideo)
-                      "Automatically play next video when current ends"
+                      stringResource(R.string.pref_autoplay_next_video_summary)
                     else
-                      "Stay on current video when it ends",
+                      stringResource(R.string.fork_pref_player_autoplay_next_off),
                     color = MaterialTheme.colorScheme.outline,
                   )
                 },
@@ -136,13 +136,13 @@ object PlayerPreferencesScreen : Screen {
               SwitchPreference(
                 value = playlistMode,
                 onValueChange = preferences.playlistMode::set,
-                title = { Text(text = "Enable next/previous navigation") },
+                title = { Text(text = stringResource(R.string.pref_autoplay_title)) },
                 summary = {
                   Text(
                     text = if (playlistMode)
-                      "Show next/previous buttons for all videos in folder"
+                      stringResource(R.string.pref_autoplay_summary)
                     else
-                      "Play videos individually (select multiple for playlist)",
+                      stringResource(R.string.fork_pref_player_playlist_mode_off),
                     color = MaterialTheme.colorScheme.outline,
                   )
                 },
@@ -163,10 +163,10 @@ object PlayerPreferencesScreen : Screen {
               SwitchPreference(
                 value = autoPiPOnNavigation,
                 onValueChange = preferences.autoPiPOnNavigation::set,
-                title = { Text("Auto Picture-in-Picture") },
+                title = { Text(stringResource(R.string.pref_auto_pip_title)) },
                 summary = {
                   Text(
-                    text = "Automatically enter PIP mode when pressing home or back",
+                    text = stringResource(R.string.pref_auto_pip_summary),
                     color = MaterialTheme.colorScheme.outline,
                   )
                 },
@@ -178,13 +178,13 @@ object PlayerPreferencesScreen : Screen {
               SwitchPreference(
                 value = keepScreenOnWhenPaused,
                 onValueChange = preferences.keepScreenOnWhenPaused::set,
-                title = { Text("Keep screen on when paused") },
+                title = { Text(stringResource(R.string.fork_pref_player_keep_screen_on_paused)) },
                 summary = {
                   Text(
                     text = if (keepScreenOnWhenPaused)
-                      "Screen stays awake while video is paused"
+                      stringResource(R.string.fork_pref_player_keep_screen_on_paused_on)
                     else
-                      "Screen can turn off while video is paused",
+                      stringResource(R.string.fork_pref_player_keep_screen_on_paused_off),
                     color = MaterialTheme.colorScheme.outline,
                   )
                 },
@@ -234,9 +234,8 @@ object PlayerPreferencesScreen : Screen {
                 title = { Text(stringResource(R.string.pref_player_custom_skip_duration_title)) },
                 valueRange = 5f..180f,
                 summary = {
-                   val summaryText = stringResource(R.string.pref_player_custom_skip_duration_summary)
                    Text(
-                     "$summaryText ($customSkipDuration s)",
+                     stringResource(R.string.fork_pref_player_custom_skip_duration_value, customSkipDuration),
                      color = MaterialTheme.colorScheme.outline,
                    )
                 },
@@ -297,7 +296,15 @@ object PlayerPreferencesScreen : Screen {
                 summary = {
                   val sensitivityPercent = (horizontalSwipeSensitivity * 1000).toInt()
                   Text(
-                    "Current: ${sensitivityPercent}/100 (${if (sensitivityPercent < 30) "Low" else if (sensitivityPercent < 55) "Medium" else "High"})",
+                    stringResource(
+                      R.string.fork_pref_player_swipe_sensitivity_current,
+                      sensitivityPercent,
+                      stringResource(
+                        if (sensitivityPercent < 30) R.string.fork_pref_player_sensitivity_low
+                        else if (sensitivityPercent < 55) R.string.fork_pref_player_sensitivity_medium
+                        else R.string.fork_pref_player_sensitivity_high,
+                      ),
+                    ),
                     color = MaterialTheme.colorScheme.outline,
                   )
                 },
@@ -333,10 +340,10 @@ object PlayerPreferencesScreen : Screen {
               SwitchPreference(
                 value = showDynamicSpeedOverlay,
                 onValueChange = preferences.showDynamicSpeedOverlay::set,
-                title = { Text("Dynamic Speed Overlay") },
+                title = { Text(stringResource(R.string.pref_dynamic_speed_overlay_title)) },
                 summary = { 
                   Text(
-                    "Show advance overlay for speed control during long press and swipe",
+                    stringResource(R.string.pref_dynamic_speed_overlay_summary),
                     color = MaterialTheme.colorScheme.outline,
                   ) 
                 }
@@ -400,7 +407,7 @@ object PlayerPreferencesScreen : Screen {
               SwitchPreference(
                 value = showSystemNavigationBar,
                 onValueChange = preferences.showSystemNavigationBar::set,
-                title = { Text("Show navigation bar with controls") },
+                title = { Text(stringResource(R.string.pref_show_navigation_bar_title)) },
               )
               
               PreferenceDivider()

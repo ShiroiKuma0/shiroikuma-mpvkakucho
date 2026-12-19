@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.player
 
+import app.marlboroadvance.mpvex.shiroikuma.applySubtitleLook
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -339,6 +340,8 @@ class PlayerActivity :
     setupAudio()
     setupBackPressHandler()
     setupPlayerControls()
+    // shiroikuma fork: the look follows the language of the primary subtitle track.
+    lifecycleScope.launch { viewModel.subtitleTracks.collect { syncSubtitleLook(it) } }
     setupPipHelper()
     setupMediaSession()
 
@@ -430,14 +433,16 @@ class PlayerActivity :
       super.attachBaseContext(null)
       return
     }
+    // shiroikuma fork: the app's own language (Android before 13 has no per-app language of its own).
+    val languageBase = app.marlboroadvance.mpvex.shiroikuma.sk.SkLanguage.wrap(newBase)
 
-    val originalConfiguration = newBase.resources.configuration
+    val originalConfiguration = languageBase.resources.configuration
     val contextToUse =
       if (originalConfiguration.fontScale == 1f) {
-        newBase
+        languageBase
       } else {
         val updatedConfiguration = Configuration(originalConfiguration).apply { fontScale = 1f }
-        val configurationContext = newBase.createConfigurationContext(updatedConfiguration)
+        val configurationContext = languageBase.createConfigurationContext(updatedConfiguration)
         val configurationDisplayMetrics = configurationContext.resources.displayMetrics
         @Suppress("DEPRECATION")
         configurationDisplayMetrics.scaledDensity = updatedConfiguration.fontScale * configurationDisplayMetrics.density
@@ -480,7 +485,27 @@ class PlayerActivity :
       return
     }
 
+    leavePlayer()
+  }
+
+  /**
+   * shiroikuma fork: whether another app (a file manager, a browser) opened this video. The
+   * player is singleTask, so such a launch lands on top of our own task; a plain finish() would
+   * then show our directory browser instead of the app the video was opened from.
+   */
+  private fun wasOpenedFromOutside(): Boolean {
+    if (intent?.getStringExtra("launch_source") != null) return false
+    val caller = runCatching { referrer?.host }.getOrNull() ?: return false
+    return caller != packageName
+  }
+
+  /** Back, or the arrow in the controls: closes the player and returns to where the video came from. */
+  private fun leavePlayer() {
     isUserFinishing = true
+    if (wasOpenedFromOutside()) {
+      // Put our task behind the caller's first, so the caller is what appears.
+      runCatching { moveTaskToBack(true) }
+    }
     finish()
   }
 
@@ -488,12 +513,11 @@ class PlayerActivity :
   private fun setupPlayerControls() {
     binding.controls.setContent {
       MpvexTheme {
+        // shiroikuma fork: under the controls, the subtitle track the app draws in its own look.
+        app.marlboroadvance.mpvex.shiroikuma.SubtitleOverlayLayer()
         PlayerControls(
           viewModel = viewModel,
-          onBackPress = {
-            isUserFinishing = true
-            finish()
-          },
+          onBackPress = { leavePlayer() },
           modifier = Modifier,
         )
       }
@@ -569,6 +593,8 @@ class PlayerActivity :
   @RequiresApi(Build.VERSION_CODES.P)
   override fun onDestroy() {
     Log.d(TAG, "PlayerActivity onDestroy")
+    // shiroikuma fork: outside the player the settings screens work on the common look.
+    subtitlesPreferences.useLookOf(null)
 
     runCatching {
       // OPTIMIZATION: Prevent any further UI updates or callbacks
@@ -1538,14 +1564,15 @@ class PlayerActivity :
             playlistIndex = 0
             loadPlaylistItem(0)
           }
-        } else if (playerPreferences.closeAfterReachingEndOfVideo.get()) {
-          // No autoplay or no next item, end of playlist: close if setting is enabled
+        } else if (autoplayEnabled && playerPreferences.closeAfterReachingEndOfVideo.get()) {
+          // The end of the playlist with autoplay on: close if the setting says so.
           finishAndRemoveTask()
         }
-        // If autoplay is off and closeAfterReachingEndOfVideo is off, just stay on current video
+        // shiroikuma fork: with autoplay off the player never closes by itself — the video stops
+        // on its last frame (mpv's keep-open), whatever "close after the end of playback" says.
       } else {
         // Single video playback (no playlist)
-        if (playerPreferences.closeAfterReachingEndOfVideo.get()) {
+        if (playerPreferences.autoplayNextVideo.get() && playerPreferences.closeAfterReachingEndOfVideo.get()) {
           finishAndRemoveTask()
         }
       }
@@ -1932,26 +1959,34 @@ class PlayerActivity :
     }
   }
 
+  /** Tells the preferences which subtitle tracks of [tracks] are on screen. True when the look in use changed. */
+  private fun noteSubtitleTracks(tracks: List<TrackNode>): Boolean {
+    val sid = runCatching { MPVLib.getPropertyString("sid")?.toIntOrNull() }.getOrNull()
+    val secondarySid = runCatching { MPVLib.getPropertyString("secondary-sid")?.toIntOrNull() }.getOrNull()
+    val primary = tracks.firstOrNull { it.id == sid }
+    val secondary = tracks.firstOrNull { it.id == secondarySid }
+    val pictures = setOf("hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle", "dvb_teletext", "xsub")
+    val text = listOfNotNull(primary, secondary).none { it.codec?.lowercase() in pictures }
+    return subtitlesPreferences.useLookOf(primary?.lang, secondary?.lang, hasSecondary = primary != null && secondary != null, text = text)
+  }
+
+  /** Switches to the look of the subtitle languages now on screen, when that is another one. */
+  private fun syncSubtitleLook(tracks: List<TrackNode>) {
+    if (!mpvInitialized) return
+    if (noteSubtitleTracks(tracks)) {
+      runCatching { applySubtitleLook(subtitlesPreferences) }
+    }
+  }
+
   /**
    * Applies all saved subtitle preferences when a file is loaded.
    * This ensures subtitle customizations (font, colors, position, etc.) persist across videos.
    */
   private fun applySubtitlePreferences() {
-    // Typography settings
-    MPVLib.setPropertyString("sub-font", subtitlesPreferences.font.get())
-    MPVLib.setPropertyString("secondary-sub-font", subtitlesPreferences.font.get())
-    MPVLib.setPropertyInt("sub-font-size", subtitlesPreferences.fontSize.get())
-    MPVLib.setPropertyBoolean("sub-bold", subtitlesPreferences.bold.get())
-    MPVLib.setPropertyBoolean("sub-italic", subtitlesPreferences.italic.get())
-    MPVLib.setPropertyString("sub-justify", subtitlesPreferences.justification.get().value)
-    MPVLib.setPropertyString("sub-border-style", subtitlesPreferences.borderStyle.get().value)
-    MPVLib.setPropertyInt("sub-outline-size", subtitlesPreferences.borderSize.get())
-    MPVLib.setPropertyInt("sub-shadow-offset", subtitlesPreferences.shadowOffset.get())
-
-    // Color settings
-    MPVLib.setPropertyString("sub-color", subtitlesPreferences.textColor.get().toColorHexString())
-    MPVLib.setPropertyString("sub-border-color", subtitlesPreferences.borderColor.get().toColorHexString())
-    MPVLib.setPropertyString("sub-back-color", subtitlesPreferences.backgroundColor.get().toColorHexString())
+    // shiroikuma fork: the look itself — font, sizes, colours, position — is applied by one
+    // function shared with the panel, from the look of the language on screen.
+    noteSubtitleTracks(viewModel.subtitleTracks.value)
+    applySubtitleLook(subtitlesPreferences)
 
     // Miscellaneous settings
     val overrideAssSubs = subtitlesPreferences.overrideAssSubs.get()
@@ -1962,9 +1997,6 @@ class PlayerActivity :
     val scaleValue = if (scaleByWindow) "yes" else "no"
     MPVLib.setPropertyString("sub-scale-by-window", scaleValue)
     MPVLib.setPropertyString("sub-use-margins", scaleValue)
-
-    MPVLib.setPropertyFloat("sub-scale", subtitlesPreferences.subScale.get())
-    MPVLib.setPropertyInt("sub-pos", subtitlesPreferences.subPos.get())
 
     Log.d(TAG, "Applied subtitle preferences")
   }

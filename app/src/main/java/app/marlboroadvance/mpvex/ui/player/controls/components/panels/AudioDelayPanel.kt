@@ -2,34 +2,19 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.constraintlayout.compose.ConstraintLayout
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.AudioPreferences
-import app.marlboroadvance.mpvex.ui.theme.spacing
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 import `is`.xyz.mpv.MPVLib
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
@@ -86,21 +71,12 @@ fun AudioDelayCardTitle(
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Row(
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.SpaceBetween,
-    modifier = modifier
-      .fillMaxWidth()
-      .padding(horizontal = MaterialTheme.spacing.medium)
-      .padding(top = MaterialTheme.spacing.small),
-  ) {
-    Text(
-      stringResource(R.string.player_sheets_audio_delay_card_title),
-      style = MaterialTheme.typography.titleLarge,
-    )
-    Spacer(Modifier.weight(1f))
-    IconButton(onClick = onClose) {
-      Icon(Icons.Default.Close, null, modifier = Modifier.size(32.dp))
-    }
-  }
+  // shiroikuma fork: the house title bar — coloured icon, bold title, round close pill.
+  SkPanelTitleBar(
+    title = stringResource(R.string.player_sheets_audio_delay_card_title),
+    icon = Icons.Default.Timer,
+    tint = SkUi.color(SkRole.PANEL_AUDIO),
+    onClose = onClose,
+    modifier = modifier,
+  )
 }

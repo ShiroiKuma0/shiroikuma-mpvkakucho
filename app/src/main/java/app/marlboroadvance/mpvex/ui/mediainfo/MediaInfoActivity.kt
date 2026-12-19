@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.mediainfo
 
+import app.marlboroadvance.mpvex.R
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -31,7 +33,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -70,6 +72,11 @@ import org.koin.android.ext.android.inject
 import java.io.File
 
 class MediaInfoActivity : ComponentActivity() {
+  // shiroikuma fork: the app's own language (Android before 13 has no per-app language of its own).
+  override fun attachBaseContext(newBase: android.content.Context) {
+    super.attachBaseContext(app.marlboroadvance.mpvex.shiroikuma.sk.SkLanguage.wrap(newBase))
+  }
+
   private val appearancePreferences by inject<AppearancePreferences>()
   private val TAG = "MediaInfoActivity"
 
@@ -111,7 +118,8 @@ class MediaInfoActivity : ComponentActivity() {
     var error by remember { mutableStateOf<String?>(null) }
     var textContent by remember { mutableStateOf<String?>(null) }
     var fullMediaInfoText by remember { mutableStateOf<String?>(null) }
-    var fileName by remember { mutableStateOf("Media File") }
+    val defaultFileName = stringResource(R.string.fork_mediainfo_default_file_name)
+    var fileName by remember { mutableStateOf(defaultFileName) }
     var fileUri by remember { mutableStateOf<Uri?>(null) }
     var mediaInfo by remember { mutableStateOf<MediaInfoOps.MediaInfoData?>(null) }
 
@@ -143,7 +151,7 @@ class MediaInfoActivity : ComponentActivity() {
       }
 
       if (uri == null) {
-        error = "No media file provided"
+        error = context.getString(R.string.fork_mediainfo_no_file)
         isLoading = false
         return@LaunchedEffect
       }
@@ -155,14 +163,14 @@ class MediaInfoActivity : ComponentActivity() {
         context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
           val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
           if (nameIndex >= 0 && cursor.moveToFirst()) {
-            cursor.getString(nameIndex) ?: uri.lastPathSegment ?: "Unknown"
+            cursor.getString(nameIndex) ?: uri.lastPathSegment ?: context.getString(R.string.fork_common_unknown)
           } else {
-            uri.lastPathSegment ?: "Unknown"
+            uri.lastPathSegment ?: context.getString(R.string.fork_common_unknown)
           }
-        } ?: uri.lastPathSegment ?: "Unknown"
+        } ?: uri.lastPathSegment ?: context.getString(R.string.fork_common_unknown)
       } catch (e: Exception) {
         Log.e(TAG, "Error getting file name", e)
-        uri.lastPathSegment ?: "Unknown"
+        uri.lastPathSegment ?: context.getString(R.string.fork_common_unknown)
       }
 
       // Load media info
@@ -181,11 +189,11 @@ class MediaInfoActivity : ComponentActivity() {
 
             isLoading = false
           }.onFailure { e ->
-            error = e.message ?: "Failed to load media information"
+            error = e.message ?: context.getString(R.string.fork_mediainfo_load_failed)
             isLoading = false
           }
         } catch (e: Exception) {
-          error = e.message ?: "Unknown error"
+          error = e.message ?: context.getString(R.string.fork_common_unknown_error)
           isLoading = false
         }
       }
@@ -197,7 +205,7 @@ class MediaInfoActivity : ComponentActivity() {
           title = {
             Column {
               Text(
-                text = "Media Info",
+                text = stringResource(R.string.fork_mediainfo_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
               )
@@ -212,7 +220,7 @@ class MediaInfoActivity : ComponentActivity() {
           },
           navigationIcon = {
             IconButton(onClick = onBack) {
-              Icon(Icons.AutoMirrored.Default.ArrowBack, contentDescription = "Back")
+              Icon(Icons.AutoMirrored.Default.ArrowBack, contentDescription = stringResource(R.string.back))
             }
           },
           actions = {
@@ -231,7 +239,7 @@ class MediaInfoActivity : ComponentActivity() {
                 ) {
                   Icon(
                     imageVector = Icons.Filled.ContentCopy,
-                    contentDescription = "Copy",
+                    contentDescription = stringResource(R.string.copy),
                   )
                 }
 
@@ -250,7 +258,7 @@ class MediaInfoActivity : ComponentActivity() {
                 ) {
                   Icon(
                     imageVector = Icons.Filled.Share,
-                    contentDescription = "Share",
+                    contentDescription = stringResource(R.string.generic_share),
                   )
                 }
               }
@@ -293,7 +301,7 @@ class MediaInfoActivity : ComponentActivity() {
           modifier = Modifier.size(48.dp),
         )
         Text(
-          text = "Analyzing media file...",
+          text = stringResource(R.string.fork_mediainfo_analyzing),
           style = MaterialTheme.typography.bodyLarge,
           fontWeight = FontWeight.Medium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -317,7 +325,7 @@ class MediaInfoActivity : ComponentActivity() {
         shape = MaterialTheme.shapes.extraLarge,
       ) {
         Text(
-          text = "Error: $errorMessage",
+          text = stringResource(R.string.fork_common_error_with_message, errorMessage),
           style = MaterialTheme.typography.bodyLarge,
           fontWeight = FontWeight.Medium,
           color = MaterialTheme.colorScheme.onErrorContainer,
@@ -334,7 +342,7 @@ class MediaInfoActivity : ComponentActivity() {
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
       ) {
-        Text("Loading detailed information...")
+        Text(stringResource(R.string.fork_mediainfo_loading_details))
       }
       return
     }
@@ -357,7 +365,7 @@ class MediaInfoActivity : ComponentActivity() {
 
       // Footer
       Text(
-        text = "Generated by 白い熊 mpv拡張 using MediaInfoLib",
+        text = stringResource(R.string.fork_mediainfo_generated_by),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
@@ -491,9 +499,9 @@ class MediaInfoActivity : ComponentActivity() {
   private suspend fun copyToClipboard(content: String, fileName: String) {
     withContext(Dispatchers.Main) {
       val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-      val clip = android.content.ClipData.newPlainText("Media Info - $fileName", content)
+      val clip = android.content.ClipData.newPlainText(getString(R.string.fork_mediainfo_subject, fileName), content)
       clipboard.setPrimaryClip(clip)
-      Toast.makeText(this@MediaInfoActivity, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+      Toast.makeText(this@MediaInfoActivity, getString(R.string.fork_mediainfo_copied), Toast.LENGTH_SHORT).show()
     }
   }
 
@@ -514,18 +522,19 @@ class MediaInfoActivity : ComponentActivity() {
           val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_STREAM, fileUri)
-            putExtra(Intent.EXTRA_SUBJECT, "Media Info - $fileName")
-            putExtra(Intent.EXTRA_TEXT, "Media information for: $fileName")
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.fork_mediainfo_subject, fileName))
+            putExtra(Intent.EXTRA_TEXT, getString(R.string.fork_mediainfo_share_text, fileName))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
           }
 
-          startActivity(Intent.createChooser(shareIntent, "Share Media Info"))
+          startActivity(Intent.createChooser(shareIntent, getString(R.string.fork_mediainfo_share_chooser)))
         }
       } catch (e: Exception) {
         withContext(Dispatchers.Main) {
           Toast.makeText(
             this@MediaInfoActivity,
-            "Failed to share: ${e.message}",
+            getString(R.string.fork_mediainfo_share_failed, e.message ?: ""),
+
             Toast.LENGTH_LONG,
           ).show()
         }

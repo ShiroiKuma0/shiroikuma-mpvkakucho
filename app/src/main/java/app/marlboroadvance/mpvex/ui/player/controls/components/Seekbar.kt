@@ -41,7 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import app.marlboroadvance.mpvex.shiroikuma.ShiroikumaUiStore
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkSize
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -283,11 +285,10 @@ private fun SquigglySeekbar(
 ) {
   // shiroikuma fork: the seekbar's played / buffered / track colours come from the
   // 白い熊 mpv拡張 UI page (Player → Seekbar), so they are settable independently of the accent.
-  val uiPrefs by ShiroikumaUiStore.prefs.collectAsState()
-  val primaryColor = Color(uiPrefs.seekbarPlayed)
-  val bufferedColor = Color(uiPrefs.seekbarBuffered)
-  val surfaceVariant = Color(uiPrefs.seekbarTrack)
-  val chapterMarkerDp = uiPrefs.seekbarChapterMarkerDp.dp
+  val primaryColor = SkUi.color(SkRole.SEEK_PLAYED)
+  val bufferedColor = SkUi.color(SkRole.SEEK_BUFFERED)
+  val surfaceVariant = SkUi.color(SkRole.SEEK_TRACK)
+  val chapterMarkerDp = SkUi.dp(SkSize.CHAPTER_MARKER)
 
   // Manual Interaction State Tracking
   var isPressed by remember { mutableStateOf(false) }
@@ -353,13 +354,14 @@ private fun SquigglySeekbar(
     }
   }
 
+  val seekHeight = SkUi.dp(SkSize.SEEK_HEIGHT)
   Canvas(
     modifier =
       modifier
         .fillMaxWidth()
         .height(48.dp),
   ) {
-    val strokeWidth = 5.dp.toPx()
+    val strokeWidth = seekHeight.toPx()
     val progress = if (duration > 0f) (position / duration).coerceIn(0f, 1f) else 0f
     val totalWidth = size.width
     val totalProgressPx = totalWidth * progress
@@ -565,7 +567,7 @@ fun VideoTimer(
         )
         .wrapContentHeight(Alignment.CenterVertically),
     text = Utils.prettyTime(value.toInt(), isInverted),
-    color = Color.White,
+    color = app.marlboroadvance.mpvex.ui.theme.playerTextColor,
     textAlign = TextAlign.Center,
   )
 }
@@ -586,10 +588,9 @@ fun StandardSeekbar(
     modifier: Modifier = Modifier,
 ) {
     // shiroikuma fork: colours and the chapter-marker width come from the UI page.
-    val uiPrefs by ShiroikumaUiStore.prefs.collectAsState()
-    val primaryColor = Color(uiPrefs.seekbarPlayed)
-    val trackColor = Color(uiPrefs.seekbarTrack)
-    val chapterMarkerDp = uiPrefs.seekbarChapterMarkerDp.dp
+    val primaryColor = SkUi.color(SkRole.SEEK_PLAYED)
+    val trackColor = SkUi.color(SkRole.SEEK_TRACK)
+    val chapterMarkerDp = SkUi.dp(SkSize.CHAPTER_MARKER)
     val interactionSource = remember { MutableInteractionSource() }
     
     // Animation state (same as SquigglySeekbar)
@@ -620,7 +621,7 @@ fun StandardSeekbar(
     }
     
     val isThick = seekbarStyle == SeekbarStyle.Thick
-    val baseTrackHeight = if (isThick) 16.dp else 8.dp
+    val baseTrackHeight = (if (isThick) 16.dp else 8.dp) * (SkUi.size(SkSize.SEEK_HEIGHT) / 5f)
     val trackHeightDp = baseTrackHeight * heightFraction // Apply animation to track height
     val thumbWidth = 6.dp
     val thumbHeight = if (isThick) 16.dp else 24.dp

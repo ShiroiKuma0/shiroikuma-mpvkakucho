@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.utils.media
 
+import app.marlboroadvance.mpvex.R
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -192,7 +193,7 @@ object MediaUtils {
         Intent(Intent.ACTION_SEND_MULTIPLE).apply {
           type = "video/*"
           putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
-          putExtra(Intent.EXTRA_SUBJECT, "Sharing ${uris.size} videos")
+          putExtra(Intent.EXTRA_SUBJECT, context.resources.getQuantityString(R.plurals.fork_util_sharing_videos, uris.size, uris.size))
           val clip = android.content.ClipData.newRawUri(videos.first().displayName, uris.first())
           uris.drop(1).forEach { u -> clip.addItem(android.content.ClipData.Item(u)) }
           clipData = clip
@@ -203,7 +204,8 @@ object MediaUtils {
     context.startActivity(
       Intent.createChooser(
         intent,
-        if (uris.size == 1) "Share video" else "Share ${uris.size} videos",
+        if (uris.size == 1) context.getString(R.string.fork_util_share_video) else context.resources.getQuantityString(R.plurals.fork_util_share_videos, uris.size, uris.size),
+
       ),
     )
   }

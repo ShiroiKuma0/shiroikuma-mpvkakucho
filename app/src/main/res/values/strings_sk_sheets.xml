@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The player sheets in the house look (白い熊 mpv拡張). -->
+    <string name="sk_sh_aspect_invalid">Not a valid ratio</string>
+</resources>

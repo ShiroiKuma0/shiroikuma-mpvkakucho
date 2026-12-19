@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.browser.cards
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import app.marlboroadvance.mpvex.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -123,7 +126,7 @@ fun FolderCard(
         ) {
           Icon(
             customIcon ?: Icons.Filled.Folder,
-            contentDescription = "Folder",
+            contentDescription = stringResource(R.string.fork_browser_directory),
             modifier = Modifier.size(56.dp),
             tint = MaterialTheme.colorScheme.secondary,
           )
@@ -179,7 +182,7 @@ fun FolderCard(
 
         if (showTotalVideosChip && folder.videoCount > 0) {
           Text(
-            if (folder.videoCount == 1) "1 Video" else "${folder.videoCount} Videos",
+            pluralStringResource(R.plurals.fork_browser_video_count, folder.videoCount, folder.videoCount),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme. onSurfaceVariant,
           )
@@ -210,7 +213,7 @@ fun FolderCard(
         ) {
           Icon(
             customIcon ?: Icons.Filled.Folder,
-            contentDescription = "Folder",
+            contentDescription = stringResource(R.string.fork_browser_directory),
             modifier = Modifier.size(48.dp),
             tint = MaterialTheme.colorScheme.secondary,
           )
@@ -275,7 +278,7 @@ fun FolderCard(
           // Hide chips at storage root level (when videoCount is 0)
             if (showTotalVideosChip && folder.videoCount > 0) {
               Text(
-                if (folder.videoCount == 1) "1 Video" else "${folder.videoCount} Videos",
+                pluralStringResource(R.plurals.fork_browser_video_count, folder.videoCount, folder.videoCount),
                 style = MaterialTheme.typography.labelSmall,
                 modifier =
                   Modifier

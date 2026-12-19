@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Deselect
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -29,8 +32,8 @@ import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.filled.ViewComfy
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.DropdownMenu
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -264,7 +267,7 @@ private fun NormalTopBar(
         ) {
           Icon(
             Icons.Filled.Search,
-            contentDescription = "Search",
+            contentDescription = stringResource(R.string.settings_search_title),
             modifier = Modifier.size(24.dp),
             tint = MaterialTheme.colorScheme.secondary,
           )
@@ -300,7 +303,7 @@ private fun NormalTopBar(
         ) {
           Icon(
             Icons.Filled.Settings,
-            contentDescription = "Settings",
+            contentDescription = stringResource(R.string.settings),
             modifier = Modifier.size(24.dp),
             tint = MaterialTheme.colorScheme.secondary,
           )
@@ -370,6 +373,7 @@ private fun SelectionTopBar(
           if (onSelectAll != null) {
             DropdownMenuItem(
               text = { Text(stringResource(R.string.select_all)) },
+              leadingIcon = { Icon(Icons.Rounded.SelectAll, null, tint = app.marlboroadvance.mpvex.shiroikuma.sk.SkUi.color(app.marlboroadvance.mpvex.shiroikuma.sk.SkRole.ICON_VIEW)) },
               onClick = {
                 onSelectAll()
                 showDropdown = false
@@ -379,6 +383,7 @@ private fun SelectionTopBar(
           if (onInvertSelection != null) {
             DropdownMenuItem(
               text = { Text(stringResource(R.string.invert_selection)) },
+              leadingIcon = { Icon(Icons.Rounded.SwapVert, null, tint = app.marlboroadvance.mpvex.shiroikuma.sk.SkUi.color(app.marlboroadvance.mpvex.shiroikuma.sk.SkRole.ICON_VIEW)) },
               onClick = {
                 onInvertSelection()
                 showDropdown = false
@@ -388,6 +393,7 @@ private fun SelectionTopBar(
           if (onDeselectAll != null) {
             DropdownMenuItem(
               text = { Text(stringResource(R.string.deselect_all)) },
+              leadingIcon = { Icon(Icons.Rounded.Deselect, null, tint = app.marlboroadvance.mpvex.shiroikuma.sk.SkUi.color(app.marlboroadvance.mpvex.shiroikuma.sk.SkRole.ICON_VIEW)) },
               onClick = {
                 onDeselectAll()
                 showDropdown = false
@@ -419,7 +425,7 @@ private fun SelectionTopBar(
         ) {
           Icon(
             Icons.Filled.PlayArrow,
-            contentDescription = "Play",
+            contentDescription = stringResource(R.string.fork_browser_play),
             modifier = Modifier.size(28.dp),
             tint = MaterialTheme.colorScheme.primary,
           )
@@ -434,7 +440,7 @@ private fun SelectionTopBar(
         ) {
           Icon(
             Icons.AutoMirrored.Filled.PlaylistAdd,
-            contentDescription = "Add to Playlist",
+            contentDescription = stringResource(R.string.fork_browser_add_to_playlist),
             modifier = Modifier.size(28.dp),
             tint = MaterialTheme.colorScheme.secondary,
           )

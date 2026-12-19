@@ -1,6 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
 import androidx.compose.animation.core.Animatable
+import app.marlboroadvance.mpvex.ui.theme.playerTextColor
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -64,6 +65,6 @@ private fun DoubleTapArrow(alpha: Float) {
       Modifier
         .size(width = 16.dp, height = 20.dp)
         .alpha(alpha = alpha),
-    tint = Color.White,
+    tint = playerTextColor,
   )
 }

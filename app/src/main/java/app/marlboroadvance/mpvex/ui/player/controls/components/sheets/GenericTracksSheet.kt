@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -65,32 +66,18 @@ fun AddTrackRow(
   modifier: Modifier = Modifier,
   actions: @Composable RowScope.() -> Unit = {},
 ) {
+  // 白い熊: the top row of a track sheet is pills with coloured icons — add (green), then the sheet's own actions.
   Row(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .clickable(onClick = onClick)
-        .height(56.dp)
-        .padding(horizontal = MaterialTheme.spacing.medium),
+    modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
   ) {
-    Icon(
-      Icons.Default.Add,
-      contentDescription = null,
-      modifier = Modifier.size(24.dp),
+    app.marlboroadvance.mpvex.shiroikuma.sk.SkActionPill(
+      title, Icons.Default.Add, app.marlboroadvance.mpvex.shiroikuma.sk.SkUi.color(app.marlboroadvance.mpvex.shiroikuma.sk.SkRole.ICON_CALL),
+      modifier = Modifier.weight(1f, fill = false), onClick = onClick,
     )
-    Text(
-      text = title,
-      style = MaterialTheme.typography.bodyLarge,
-      modifier = Modifier.weight(1f),
-    )
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      actions()
-    }
+    Spacer(Modifier.weight(1f))
+    actions()
   }
 }
 

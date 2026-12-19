@@ -2,6 +2,9 @@
 
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkSize
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -71,20 +74,28 @@ fun DraggablePanel(
         val maxOffset = 0f
         val minOffset = -freeSpace
 
-        // In portrait, cap panel height to 50% of available height
-        val panelMaxHeight = if (isPortrait) maxHeight * 0.5f else maxHeight
+        // shiroikuma fork: a panel grows to the whole screen when it has that much to show. Upstream
+        // capped it at half the height and 380 dp wide in portrait, so the subtitle settings showed
+        // three rows at a time (portrait parity: no portrait-only limits).
+        val panelMaxHeight = maxHeight
+        val panelMaxWidth = if (isPortrait) maxWidth else maxOf(420.dp, maxWidth * 0.5f)
 
         val colors = panelCardsColors()
+        // shiroikuma fork: the panel's frame and roundness are the UI page's "Player panels" knobs.
+        val house = app.marlboroadvance.mpvex.ui.theme.isHouseTheme
+        val panelShape = if (house) RoundedCornerShape(SkUi.dp(SkSize.PANEL_RADIUS)) else MaterialTheme.shapes.extraLarge
+        val frame = SkUi.dp(SkSize.PANEL_FRAME)
         Surface(
             modifier = Modifier
                 .offset { IntOffset(offsetX.roundToInt(), 0) }
                 .onSizeChanged { panelWidth = it.width }
-                .widthIn(max = 380.dp)
+                .widthIn(max = panelMaxWidth)
                 .heightIn(max = panelMaxHeight),
-            shape = MaterialTheme.shapes.extraLarge,
+            shape = panelShape,
             color = colors.containerColor,
             contentColor = colors.contentColor,
             tonalElevation = 0.dp,
+            border = if (house && frame.value > 0f) androidx.compose.foundation.BorderStroke(frame, SkUi.color(SkRole.PANEL_FRAME)) else null,
         ) {
             Column {
                  // Drag Handle & Indicator
@@ -106,7 +117,7 @@ fun DraggablePanel(
                              .width(32.dp)
                              .height(4.dp)
                              .background(
-                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                 color = if (house) SkUi.color(SkRole.PANEL_HANDLE) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                                  shape = RoundedCornerShape(2.dp)
                              )
                      )

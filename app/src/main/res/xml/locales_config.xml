@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The languages this app offers, written once: Japanese and English. The system's per-app language
+  screen reads this file, and so does the picker on the UI page, so the two always offer the same list.
+-->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="ja" />
+    <locale android:name="en" />
+</locale-config>

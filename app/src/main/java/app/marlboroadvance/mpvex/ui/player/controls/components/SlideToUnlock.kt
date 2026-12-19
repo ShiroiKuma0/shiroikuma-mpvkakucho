@@ -1,6 +1,9 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components
 
+import androidx.compose.ui.res.stringResource
+import app.marlboroadvance.mpvex.R
 import androidx.compose.animation.core.Animatable
+import app.marlboroadvance.mpvex.ui.theme.playerTextColor
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -79,8 +82,8 @@ fun SlideToUnlock(
       contentAlignment = Alignment.Center,
     ) {
       Text(
-        text = "Slide to Unlock",
-        color = Color.White.copy(alpha = 0.7f),
+        text = stringResource(R.string.fork_player_slide_to_unlock),
+        color = playerTextColor.copy(alpha = 0.7f),
         fontSize = 16.sp,
         fontWeight = FontWeight.Medium,
       )
@@ -147,8 +150,8 @@ fun SlideToUnlock(
       ) { showUnlock ->
         Icon(
           imageVector = if (showUnlock) Icons.Filled.LockOpen else Icons.Filled.Lock,
-          contentDescription = "Slide to unlock",
-          tint = Color.White,
+          contentDescription = stringResource(R.string.fork_player_slide_to_unlock),
+          tint = playerTextColor,
           modifier = Modifier.size(28.dp),
         )
       }

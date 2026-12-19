@@ -8,7 +8,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Card
@@ -16,7 +19,7 @@ import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CardElevation
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +33,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import app.marlboroadvance.mpvex.ui.theme.spacing
 
 @SuppressLint("UnrememberedMutableState")
 @Composable
@@ -41,9 +43,11 @@ fun ExpandableCard(
   modifier: Modifier = Modifier,
   colors: CardColors = CardDefaults.cardColors(),
   shape: Shape = MaterialTheme.shapes.large,
+  // shiroikuma fork: under the house theme the card's frame is the UI page's "Card frame inside a panel".
   border: BorderStroke? = BorderStroke(
     1.dp,
-    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+    if (app.marlboroadvance.mpvex.ui.theme.isHouseTheme) app.marlboroadvance.mpvex.shiroikuma.sk.SkUi.color(app.marlboroadvance.mpvex.shiroikuma.sk.SkRole.PANEL_CARD_FRAME)
+    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
   ),
   elevation: CardElevation = CardDefaults.cardElevation(
     defaultElevation = 0.dp,
@@ -63,34 +67,42 @@ fun ExpandableCard(
     border = border,
     elevation = elevation,
   ) {
+    // shiroikuma fork: a tight heading — the whole line opens and closes the card, the arrow is a
+    // small icon rather than a 48 dp button, and the body sits close under it.
     Row(
       modifier =
         Modifier
+          .fillMaxWidth()
           .clickable(onClick = { onExpand(!isExpanded) })
-          .padding(
-            start = MaterialTheme.spacing.medium,
-            top = MaterialTheme.spacing.medium,
-            end = MaterialTheme.spacing.extraSmall,
-          ),
+          .padding(start = 12.dp, top = 7.dp, end = 8.dp, bottom = if (isExpanded) 3.dp else 7.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      title(isExpanded)
-      Spacer(Modifier.weight(1f))
-      IconButton(
-        modifier = Modifier.rotate(rotationState),
-        onClick = { onExpand(!isExpanded) },
-      ) {
-        Icon(Icons.Default.ArrowDropDown, null)
+      // shiroikuma fork: the title may wrap rather than push the arrow off the card.
+      Box(Modifier.weight(1f)) {
+        if (app.marlboroadvance.mpvex.ui.theme.isHouseTheme) {
+          androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides app.marlboroadvance.mpvex.shiroikuma.sk.SkUi.color(app.marlboroadvance.mpvex.shiroikuma.sk.SkRole.PANEL_TITLE),
+          ) { title(isExpanded) }
+        } else {
+          title(isExpanded)
+        }
       }
+      Spacer(Modifier.width(6.dp))
+      Icon(
+        Icons.Default.ArrowDropDown,
+        null,
+        tint = if (app.marlboroadvance.mpvex.ui.theme.isHouseTheme) {
+          app.marlboroadvance.mpvex.shiroikuma.sk.SkUi.color(app.marlboroadvance.mpvex.shiroikuma.sk.SkRole.PANEL_TITLE)
+        } else {
+          LocalContentColor.current
+        },
+        modifier = Modifier.size(26.dp).rotate(rotationState),
+      )
     }
     Box(
       Modifier
         .animateContentSize()
-        .padding(
-          start = MaterialTheme.spacing.medium,
-          end = MaterialTheme.spacing.medium,
-          bottom = MaterialTheme.spacing.medium,
-        ),
+        .padding(bottom = if (isExpanded) 6.dp else 0.dp),
     ) {
       if (isExpanded) content()
     }

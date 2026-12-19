@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.folderlist
 
+import app.marlboroadvance.mpvex.R
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -320,7 +321,7 @@ class FolderListViewModel(
         
         if (!hasExistingData) {
           _isLoading.value = true
-          _scanStatus.value = "Scanning storage..."
+          _scanStatus.value = getApplication<Application>().getString(R.string.fork_browser_scanning_storage)
         }
 
         // Capture current state for comparison
@@ -333,7 +334,7 @@ class FolderListViewModel(
             onProgress = { count ->
               // Only show progress if we don't have existing data (silent refresh)
               if (!hasExistingData) {
-                _scanStatus.value = "Found $count folders..."
+                _scanStatus.value = getApplication<Application>().resources.getQuantityString(R.plurals.fork_browser_found_directories, count, count)
               }
             }
           )
@@ -403,7 +404,7 @@ class FolderListViewModel(
 
         // PHASE 2: Background Enrichment (only if duration chip is enabled)
         _isEnriching.value = true
-        _scanStatus.value = "Processing metadata..."
+        _scanStatus.value = getApplication<Application>().getString(R.string.fork_browser_processing_metadata)
         
         val enrichedFolders = MetadataRetrieval.enrichFoldersIfNeeded(
             context = getApplication(),
@@ -411,7 +412,7 @@ class FolderListViewModel(
             browserPreferences = browserPreferences,
             metadataCache = metadataCache,
             onProgress = { processed, total ->
-               _scanStatus.value = "Processing metadata $processed/$total"
+               _scanStatus.value = getApplication<Application>().getString(R.string.fork_browser_processing_metadata_progress, processed, total)
             }
           )
 

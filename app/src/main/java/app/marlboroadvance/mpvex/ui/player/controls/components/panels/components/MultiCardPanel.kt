@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
@@ -22,8 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -37,9 +36,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import app.marlboroadvance.mpvex.ui.player.controls.CARDS_MAX_WIDTH
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkActionPill
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 import app.marlboroadvance.mpvex.ui.theme.spacing
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -66,19 +69,26 @@ fun MultiCardPanel(
             top.linkTo(parent.top)
             start.linkTo(parent.start)
           },
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         TopAppBar(
           title = {
+            // shiroikuma fork: the house title — bold, in the panel's title role.
             Text(
               text = stringResource(titleRes),
-              style = MaterialTheme.typography.headlineMedium.copy(shadow = Shadow(blurRadius = 20f)),
+              color = SkUi.color(SkRole.PANEL_TITLE),
+              fontWeight = FontWeight.Bold,
+              style = MaterialTheme.typography.titleLarge.copy(shadow = Shadow(blurRadius = 20f)),
             )
           },
           navigationIcon = {
-            IconButton(onClick = onDismissRequest) {
-              Icon(imageVector = Icons.AutoMirrored.Default.ArrowBack, contentDescription = null)
-            }
+            SkActionPill(
+              label = null,
+              icon = Icons.AutoMirrored.Default.ArrowBack,
+              tint = SkUi.color(SkRole.ICON_VIEW),
+              modifier = Modifier.padding(start = 8.dp),
+              onClick = onDismissRequest,
+            )
           },
           colors = TopAppBarDefaults.topAppBarColors().copy(containerColor = Color.Transparent),
         )
@@ -96,7 +106,7 @@ fun MultiCardPanel(
     } else {
       Column(
         horizontalAlignment = Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier =
           Modifier
             .constrainAs(settingsCards) {
@@ -105,22 +115,29 @@ fun MultiCardPanel(
             }
             .verticalScroll(rememberScrollState()),
       ) {
-        Spacer(Modifier.height(MaterialTheme.spacing.medium))
+        Spacer(Modifier.height(8.dp))
         Row(
           Modifier
             .width(CARDS_MAX_WIDTH),
           horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
         ) {
+          // shiroikuma fork: the house title and a round close pill.
           Text(
             text = stringResource(titleRes),
+            color = SkUi.color(SkRole.PANEL_TITLE),
+            fontWeight = FontWeight.Bold,
             style =
-              MaterialTheme.typography.headlineMedium.copy(
+              MaterialTheme.typography.titleLarge.copy(
                 shadow = Shadow(blurRadius = 20f),
               ),
           )
-          IconButton(onDismissRequest) {
-            Icon(imageVector = Icons.Default.Close, contentDescription = null)
-          }
+          SkActionPill(
+            label = null,
+            icon = Icons.Default.Close,
+            tint = SkUi.color(SkRole.ICON_VIEW),
+            onClick = onDismissRequest,
+          )
         }
         repeat(cardCount) { cards(it, Modifier) }
         Spacer(Modifier.height(MaterialTheme.spacing.medium))

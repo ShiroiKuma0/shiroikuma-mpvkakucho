@@ -21,7 +21,22 @@ import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.outlined.Subtitles
+import androidx.compose.material.icons.outlined.Theaters
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.sp
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkActionPill
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkPanelHeading
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkSwitchRow
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
+import app.marlboroadvance.mpvex.shiroikuma.sk.skPillFrame
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
@@ -30,8 +45,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.Slider
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -233,8 +248,8 @@ private fun FrameNavigationCard(
   val panelCardsColors: @Composable () -> CardColors = {
     val colors = CardDefaults.cardColors()
     colors.copy(
-      containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.6f),
-      disabledContainerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.6f),
+      containerColor = SkUi.color(SkRole.PANEL_GROUND),
+      disabledContainerColor = SkUi.color(SkRole.PANEL_GROUND),
     )
   }
 
@@ -263,15 +278,16 @@ private fun FrameNavigationCard(
         .widthIn(max = 520.dp)
         .animateContentSize(),
     colors = panelCardsColors(),
+    border = BorderStroke(1.25.dp, SkUi.color(SkRole.PANEL_FRAME)),
   ) {
     Column(
       Modifier
         .verticalScroll(rememberScrollState())
         .padding(
           horizontal = MaterialTheme.spacing.medium,
-          vertical = MaterialTheme.spacing.smaller,
+          vertical = 4.dp,
         ),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+      verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
       title()
 
@@ -421,16 +437,17 @@ private fun FrameInfoDisplay(
   timestamp: String,
 ) {
   Column(
-    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+    verticalArrangement = Arrangement.spacedBy(2.dp),
   ) {
     Row(
       horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
-        text = "Frame: ",
-        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
-        color = MaterialTheme.colorScheme.tertiary,
+        text = stringResource(R.string.fork_player_frame_label),
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Bold,
+        color = SkUi.color(SkRole.TEXT_NOTE),
       )
       Text(
         text =
@@ -439,8 +456,8 @@ private fun FrameInfoDisplay(
           } else {
             "$currentFrame"
           },
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurface,
+        fontSize = 14.sp,
+        color = SkUi.color(SkRole.PANEL_TEXT),
       )
     }
     Row(
@@ -448,14 +465,15 @@ private fun FrameInfoDisplay(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
-        text = "Timestamp: ",
-        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
-        color = MaterialTheme.colorScheme.tertiary,
+        text = stringResource(R.string.fork_player_timestamp_label),
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Bold,
+        color = SkUi.color(SkRole.TEXT_NOTE),
       )
       Text(
         text = timestamp,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurface,
+        fontSize = 14.sp,
+        color = SkUi.color(SkRole.PANEL_TEXT),
       )
     }
   }
@@ -472,74 +490,61 @@ private fun ControlButtons(
   isFrameStepping: Boolean,
   buttonColors: androidx.compose.material3.ButtonColors,
 ) {
+  val enabled = !isSnapshotLoading && !isFrameStepping
   Row(
-    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Button(
-      onClick = onPreviousFrame,
-      modifier = Modifier.size(56.dp),
-      enabled = !isSnapshotLoading && !isFrameStepping,
-      colors = buttonColors,
-      contentPadding = PaddingValues(0.dp),
-    ) {
-      Icon(
-        Icons.Default.FastRewind,
-        contentDescription = null,
-        modifier = Modifier.size(32.dp),
-      )
+    SkRoundIconButton(onClick = onPreviousFrame, enabled = enabled) {
+      Icon(Icons.Default.FastRewind, contentDescription = null, tint = SkUi.color(SkRole.ICON_CONTACT), modifier = Modifier.size(26.dp))
     }
 
-    Button(
-      onClick = onPlayPause,
-      modifier = Modifier.size(56.dp),
-      enabled = !isSnapshotLoading && !isFrameStepping,
-      colors = buttonColors,
-      contentPadding = PaddingValues(0.dp),
-    ) {
+    SkRoundIconButton(onClick = onPlayPause, enabled = enabled, main = true) {
       Icon(
         if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
         contentDescription = null,
-        modifier = Modifier.size(32.dp),
+        tint = SkUi.color(SkRole.ICON_CALL),
+        modifier = Modifier.size(26.dp),
       )
     }
 
-    Button(
-      onClick = onNextFrame,
-      modifier = Modifier.size(56.dp),
-      enabled = !isSnapshotLoading && !isFrameStepping,
-      colors = buttonColors,
-      contentPadding = PaddingValues(0.dp),
-    ) {
-      Icon(
-        Icons.Default.FastForward,
-        contentDescription = null,
-        modifier = Modifier.size(32.dp),
-      )
+    SkRoundIconButton(onClick = onNextFrame, enabled = enabled) {
+      Icon(Icons.Default.FastForward, contentDescription = null, tint = SkUi.color(SkRole.ICON_CONTACT), modifier = Modifier.size(26.dp))
     }
 
-    Button(
-      onClick = onSnapshot,
-      modifier = Modifier.size(56.dp),
-      enabled = !isSnapshotLoading && !isFrameStepping,
-      colors = buttonColors,
-      contentPadding = PaddingValues(0.dp),
-    ) {
+    SkRoundIconButton(onClick = onSnapshot, enabled = enabled) {
       if (isSnapshotLoading) {
         CircularProgressIndicator(
-          modifier = Modifier.size(32.dp),
+          modifier = Modifier.size(24.dp),
           strokeWidth = 2.dp,
-          color = MaterialTheme.colorScheme.onPrimary,
+          color = SkUi.color(SkRole.PROGRESS),
         )
       } else {
-        Icon(
-          Icons.Default.CameraAlt,
-          contentDescription = null,
-          modifier = Modifier.size(32.dp),
-        )
+        Icon(Icons.Default.CameraAlt, contentDescription = null, tint = SkUi.color(SkRole.ICON_SHARE), modifier = Modifier.size(26.dp))
       }
     }
   }
+}
+
+/**
+ * A round outlined button of the frame navigation: thin frame, the main one (play/pause) thick;
+ * never filled. Disabled while a frame step or a snapshot runs, but drawn the same, as upstream did.
+ */
+@Composable
+private fun SkRoundIconButton(
+  onClick: () -> Unit,
+  enabled: Boolean,
+  main: Boolean = false,
+  content: @Composable () -> Unit,
+) {
+  Box(
+    Modifier
+      .size(46.dp)
+      .clip(CircleShape)
+      .skPillFrame(main, SkUi.color(SkRole.PILL_FRAME), CircleShape)
+      .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+    contentAlignment = Alignment.Center,
+  ) { content() }
 }
 
 @Composable
@@ -547,22 +552,18 @@ private fun FrameNavigationCardTitle(
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Row(
-    modifier = modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
+  SkPanelHeading(
+    title = stringResource(R.string.player_sheets_frame_navigation_title),
+    icon = Icons.Outlined.Theaters,
+    tint = SkUi.color(SkRole.ICON_VIEW),
+    modifier = modifier,
   ) {
-    Text(
-      stringResource(R.string.player_sheets_frame_navigation_title),
-      style = MaterialTheme.typography.headlineMedium,
+    SkActionPill(
+      label = null,
+      icon = Icons.Default.Close,
+      tint = SkUi.color(SkRole.ICON_DELETE),
+      onClick = onClose,
     )
-    IconButton(onClose) {
-      Icon(
-        Icons.Default.Close,
-        null,
-        modifier = Modifier.size(32.dp),
-      )
-    }
   }
 }
 
@@ -572,22 +573,16 @@ private fun IncludeSubsToggle(
   setIncludeSubs: (Boolean) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Row(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .padding(bottom = MaterialTheme.spacing.extraSmall),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.Start,
+  SkSwitchRow(
+    on = includeSubs,
+    onToggle = { setIncludeSubs(!includeSubs) },
+    modifier = modifier.padding(bottom = 2.dp),
   ) {
-    Switch(
-      checked = includeSubs,
-      onCheckedChange = setIncludeSubs,
-    )
+    Icon(Icons.Outlined.Subtitles, null, tint = SkUi.color(SkRole.PANEL_SUBTITLES), modifier = Modifier.size(20.dp))
     Text(
       text = stringResource(R.string.player_sheets_frame_navigation_include_subtitles),
-      style = MaterialTheme.typography.bodyMedium,
-      modifier = Modifier.padding(start = MaterialTheme.spacing.smaller),
+      color = SkUi.color(SkRole.PANEL_TEXT),
+      fontSize = 15.sp,
     )
   }
 }
@@ -624,7 +619,7 @@ private suspend fun takeSnapshot(
       // Check if file was created
       if (!tempFile.exists() || tempFile.length() == 0L) {
         withContext(Dispatchers.Main) {
-          Toast.makeText(context, "Failed to create screenshot", Toast.LENGTH_SHORT).show()
+          Toast.makeText(context, context.getString(R.string.fork_player_toast_screenshot_failed), Toast.LENGTH_SHORT).show()
         }
         return@withContext
       }
@@ -717,7 +712,7 @@ private suspend fun takeSnapshot(
       }
     } catch (e: Exception) {
       withContext(Dispatchers.Main) {
-        Toast.makeText(context, "Failed to save snapshot: ${e.message}", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.fork_player_toast_snapshot_save_failed, e.message.toString()), Toast.LENGTH_LONG).show()
       }
     }
   }

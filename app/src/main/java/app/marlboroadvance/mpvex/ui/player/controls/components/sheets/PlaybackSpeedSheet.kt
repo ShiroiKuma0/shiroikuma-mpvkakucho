@@ -24,15 +24,25 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.StarOutline
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkActionPill
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkChoiceChip
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkPanelHeading
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkSwitchRow
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.FilledIconButton
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.FilterChip
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,6 +60,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.AudioPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
@@ -58,7 +69,7 @@ import app.marlboroadvance.mpvex.presentation.components.SliderItem
 import app.marlboroadvance.mpvex.ui.theme.spacing
 import `is`.xyz.mpv.MPVLib
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
-import me.zhanghai.compose.preference.SwitchPreference
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.SwitchPreference
 import org.koin.compose.koinInject
 import app.marlboroadvance.mpvex.presentation.components.RepeatingIconButton
 import kotlin.math.pow
@@ -81,8 +92,8 @@ fun PlaybackSpeedSheet(
     Column(
       modifier
         .verticalScroll(rememberScrollState())
-        .padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        .padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
       
       // Slider and +/- Buttons
@@ -124,15 +135,17 @@ fun PlaybackSpeedSheet(
       }
 
       // Speed Label and Value
-      Column(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium),
-          horizontalAlignment = Alignment.CenterHorizontally
+      SkPanelHeading(
+          title = stringResource(R.string.player_sheets_speed_slider_label),
+          icon = Icons.Outlined.Speed,
+          tint = SkUi.color(SkRole.ICON_VIEW),
+          modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
       ) {
-          Text(text = stringResource(R.string.player_sheets_speed_slider_label), style = MaterialTheme.typography.bodyMedium)
           Text(
-              text = "${speed.toFixed(2)}x", 
-              style = MaterialTheme.typography.headlineMedium,
-              fontWeight = FontWeight.Bold
+              text = "${speed.toFixed(2)}x",
+              color = SkUi.color(SkRole.PANEL_TITLE),
+              fontSize = 22.sp,
+              fontWeight = FontWeight.Bold,
           )
       }
 
@@ -149,7 +162,7 @@ fun PlaybackSpeedSheet(
            onClick = { onSpeedChange((speed - 0.05f).coerceAtLeast(0.05f)) },
            modifier = Modifier.size(40.dp)
         ) {
-           Icon(Icons.Default.Remove, null, modifier = Modifier.size(24.dp))
+           Icon(Icons.Default.Remove, null, tint = SkUi.color(SkRole.ICON_BLOCK), modifier = Modifier.size(24.dp))
         }
 
           Slider(
@@ -167,7 +180,7 @@ fun PlaybackSpeedSheet(
            onClick = { onSpeedChange((speed + 0.05f).coerceAtMost(4.0f)) },
            modifier = Modifier.size(40.dp)
         ) {
-           Icon(Icons.Default.Add, null, modifier = Modifier.size(24.dp))
+           Icon(Icons.Default.Add, null, tint = SkUi.color(SkRole.ICON_CALL), modifier = Modifier.size(24.dp))
         }
       }
 
@@ -189,52 +202,37 @@ fun PlaybackSpeedSheet(
             items(speedPresets.sorted()) { presetSpeed ->
               val isDefault = defaultPresets.any { kotlin.math.abs(it - presetSpeed) < 0.001f }
               
-              FilterChip(
-                selected = kotlin.math.abs(presetSpeed - speed) < 0.01f,
+              SkChoiceChip(
+                label = "${presetSpeed.toFixed(2)}",
+                chosen = kotlin.math.abs(presetSpeed - speed) < 0.01f,
+                icon = if (isDefault) null else Icons.Outlined.StarOutline,
+                tint = SkUi.color(SkRole.ICON_SHARE),
                 onClick = { onSpeedChange(presetSpeed) },
-                label = { Text("${presetSpeed.toFixed(2)}") },
-                leadingIcon = null,
-                colors = if (!isDefault) {
-                    androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        labelColor = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                } else {
-                    androidx.compose.material3.FilterChipDefaults.filterChipColors()
-                }
               )
             }
           }
 
             // Add / Remove Preset Buttons
-            val buttonModifier = Modifier
-                .height(32.dp)
-                .width(110.dp)
-            
             val isCurrentSpeedSaved = speedPresets.any { kotlin.math.abs(it - speed) < 0.001f }
             val isDefaultPreset = defaultPresets.any { kotlin.math.abs(it - speed) < 0.001f }
 
             if (isCurrentSpeedSaved) {
                 if (!isDefaultPreset) {
-                     Button(
+                    SkActionPill(
+                        label = stringResource(R.string.remove),
+                        icon = Icons.Default.Remove,
+                        tint = SkUi.color(SkRole.ICON_DELETE),
+                        destructive = true,
                         onClick = { onRemoveSpeedPreset(speed) },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        modifier = buttonModifier
-                    ) {
-                       Icon(Icons.Default.Remove, null, modifier = Modifier.size(16.dp).padding(end = 4.dp))
-                       Text("Remove")
-                    }
+                    )
                 }
             } else {
-                 Button(
+                SkActionPill(
+                    label = stringResource(R.string.add),
+                    icon = Icons.Default.Add,
+                    tint = SkUi.color(SkRole.ICON_CALL),
                     onClick = { onAddSpeedPreset(speed) },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    modifier = buttonModifier
-                ) {
-                  Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp).padding(end = 4.dp))
-                  Text("Add")
-                }
+                )
             }
       }
 
@@ -244,62 +242,54 @@ fun PlaybackSpeedSheet(
         // Audio Pitch Correction
         val pitchCorrection by audioPreferences.audioPitchCorrection.collectAsState()
         
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { 
-                    val newValue = !pitchCorrection
-                    audioPreferences.audioPitchCorrection.set(newValue)
-                    MPVLib.setPropertyBoolean("audio-pitch-correction", newValue)
-                }
-                .padding(horizontal = MaterialTheme.spacing.medium, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+        SkSwitchRow(
+            on = pitchCorrection,
+            onToggle = {
+                val newValue = !pitchCorrection
+                audioPreferences.audioPitchCorrection.set(newValue)
+                MPVLib.setPropertyBoolean("audio-pitch-correction", newValue)
+            },
+            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
         ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+            Icon(Icons.Outlined.GraphicEq, null, tint = SkUi.color(SkRole.ICON_MESSAGE), modifier = Modifier.size(20.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(id = R.string.pref_audio_pitch_correction_title),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
+                    color = SkUi.color(SkRole.PANEL_TEXT),
+                    fontSize = 15.sp,
                 )
                 Text(
                     text = stringResource(id = R.string.pref_audio_pitch_correction_summary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = SkUi.color(SkRole.TEXT_NOTE),
+                    fontSize = 12.sp,
                 )
             }
-            androidx.compose.material3.Switch(
-                checked = pitchCorrection,
-                onCheckedChange = { 
-                    audioPreferences.audioPitchCorrection.set(it)
-                    MPVLib.setPropertyBoolean("audio-pitch-correction", it)
-                },
-                modifier = Modifier.scale(0.8f) // Make switch slightly smaller
-            )
         }
-
-
       }
 
       Row(
         modifier =
           Modifier
             .padding(horizontal = MaterialTheme.spacing.medium),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        Button(
-          modifier = Modifier.weight(1f),
+        SkActionPill(
+          label = stringResource(id = R.string.player_sheets_speed_make_default),
+          icon = Icons.Outlined.CheckCircle,
+          tint = SkUi.color(SkRole.ICON_CALL),
+          main = true,
           onClick = { onMakeDefault(speed) },
-        ) {
-          Text(text = stringResource(id = R.string.player_sheets_speed_make_default))
-        }
-        Button(onClick = {
+        )
+        SkActionPill(
+          label = stringResource(id = R.string.generic_reset),
+          icon = Icons.Default.RestartAlt,
+          tint = SkUi.color(SkRole.ICON_DELETE),
+          onClick = {
             onResetDefault()
             onResetPresets()
             onSpeedChange(1.0f)
-        }) {
-          Text(text = stringResource(id = R.string.generic_reset))
-        }
+          },
+        )
       }
     }
   }

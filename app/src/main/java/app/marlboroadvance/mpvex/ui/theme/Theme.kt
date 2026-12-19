@@ -48,10 +48,10 @@ import androidx.core.view.drawToBitmap
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.AppearancePreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
-import app.marlboroadvance.mpvex.shiroikuma.ShiroikumaUiStore
-import app.marlboroadvance.mpvex.shiroikuma.shiroikumaColorScheme
-import app.marlboroadvance.mpvex.shiroikuma.shiroikumaTypography
-import androidx.compose.runtime.collectAsState as runtimeCollectAsState
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkLocals
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
+import app.marlboroadvance.mpvex.shiroikuma.sk.skColorScheme
+import app.marlboroadvance.mpvex.shiroikuma.sk.skTypography
 import org.koin.compose.koinInject
 import kotlin.math.hypot
 
@@ -225,13 +225,13 @@ fun MpvexTheme(content: @Composable () -> Unit) {
         DarkMode.System -> darkTheme
     }
 
-    // shiroikuma fork: under the house theme every colour comes from the live UI-page prefs, so a
-    // slider move on the 白い熊 mpv拡張 UI page repaints the app immediately.
-    // (aliased import: the app's own Preference.collectAsState shadows the runtime one)
-    val uiPrefs by ShiroikumaUiStore.prefs.runtimeCollectAsState()
+    // shiroikuma fork: under the house theme every colour comes from the roles of the 白い熊 mpv拡張
+    // UI page, so a change there repaints the app at once (SkUi.revision is bumped by every change).
+    SkUi.init(context)
+    val skRevision = SkUi.revision
 
     val colorScheme = when {
-        appTheme == AppTheme.Shiroikuma -> shiroikumaColorScheme(uiPrefs)
+        appTheme == AppTheme.Shiroikuma -> remember(skRevision) { skColorScheme() }
         appTheme.isDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             when {
                 useDarkTheme && amoledMode -> {
@@ -265,8 +265,8 @@ fun MpvexTheme(content: @Composable () -> Unit) {
             MaterialTheme(
                 colorScheme = colorScheme,
                 // shiroikuma fork: the page's font / weight / scale ride on top of the base styles.
-                typography = shiroikumaTypography(AppTypography, uiPrefs),
-                content = content,
+                typography = remember(skRevision) { skTypography(context, AppTypography) },
+                content = { if (appTheme == AppTheme.Shiroikuma) SkLocals(content) else content() },
                 motionScheme = MotionScheme.expressive(),
             )
         }

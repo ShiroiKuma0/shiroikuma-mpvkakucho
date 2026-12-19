@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.ui.browser.recentlyplayed
 
+import app.marlboroadvance.mpvex.R
 import android.app.Application
 import android.net.Uri
 import android.util.Log
@@ -249,7 +250,7 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
     val uri = Uri.parse(url)
     
     // Use parsed title from database if available, otherwise fallback to URI path
-    val videoTitle = parsedVideoTitle ?: uri.lastPathSegment ?: "Stream"
+    val videoTitle = parsedVideoTitle ?: uri.lastPathSegment ?: getApplication<Application>().getString(R.string.fork_browser_stream)
     val displayName = videoTitle
     
     // Use metadata from entity if available
@@ -264,7 +265,7 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
     
     // Use host as bucket ID (grouping by domain)
     val bucketId = (uri.host ?: "network").hashCode().toString()
-    val bucketDisplayName = uri.host ?: "Network Streams"
+    val bucketDisplayName = uri.host ?: getApplication<Application>().getString(R.string.fork_browser_network_streams)
     
     // Determine mime type based on URL extension, default to generic video
     val extension = uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase() ?: ""

@@ -1,5 +1,7 @@
 package app.marlboroadvance.mpvex.ui.player.controls
 
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -57,12 +59,19 @@ fun PlayerPanels(
   }
 }
 
-val CARDS_MAX_WIDTH = 420.dp
+// shiroikuma fork: the cards fill their panel, which now sizes itself to the screen.
+val CARDS_MAX_WIDTH = 4096.dp
 val panelCardsColors: @Composable () -> CardColors = {
   // Higher alpha for better readability in panels (less transparent)
   val alpha = 0.85f
 
-  CardDefaults.cardColors(
+  // shiroikuma fork: under the house theme a panel's cards are its own roles on the UI page.
+  if (app.marlboroadvance.mpvex.ui.theme.isHouseTheme) CardDefaults.cardColors(
+    containerColor = SkUi.color(SkRole.PANEL_GROUND),
+    contentColor = SkUi.color(SkRole.PANEL_TEXT),
+    disabledContainerColor = SkUi.color(SkRole.PANEL_GROUND),
+    disabledContentColor = SkUi.color(SkRole.PANEL_TEXT).copy(alpha = 0.38f),
+  ) else CardDefaults.cardColors(
     containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = alpha),
     contentColor = MaterialTheme.colorScheme.onSurface,
     disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha),

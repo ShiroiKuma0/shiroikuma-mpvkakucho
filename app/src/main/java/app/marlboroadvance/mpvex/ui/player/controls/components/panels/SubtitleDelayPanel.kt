@@ -1,41 +1,25 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.panels
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Hearing
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,16 +27,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.constraintlayout.compose.ConstraintLayout
+import androidx.compose.ui.unit.sp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.presentation.components.OutlinedNumericChooser
-import app.marlboroadvance.mpvex.ui.player.controls.CARDS_MAX_WIDTH
-import app.marlboroadvance.mpvex.ui.player.controls.panelCardsColors
-import app.marlboroadvance.mpvex.ui.theme.spacing
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkPill
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 import `is`.xyz.mpv.MPVLib
 import kotlinx.coroutines.delay
-import org.koin.compose.koinInject
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 
@@ -139,8 +122,8 @@ fun DelayCardContent( // Renamed from DelayCard and removed the Card wrapper
 ) {
     // Note: verticalScroll is now handled by DraggablePanel
     Column(
-       Modifier.padding(MaterialTheme.spacing.medium),
-       verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+       Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+       verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
        OutlinedNumericChooser(
          label = { Text(stringResource(R.string.player_sheets_sub_delay_card_delay)) },
@@ -160,7 +143,8 @@ fun DelayCardContent( // Renamed from DelayCard and removed the Card wrapper
        // true (heard -> spotted), false (spotted -> heard)
        var isDirectionPositive by remember { mutableStateOf<Boolean?>(null) }
        Row(
-         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+         horizontalArrangement = Arrangement.spacedBy(8.dp),
+         verticalAlignment = Alignment.CenterVertically,
        ) {
          var timerStart by remember { mutableStateOf<Long?>(null) }
          var finalDelay by remember { mutableStateOf(delay) }
@@ -181,57 +165,68 @@ fun DelayCardContent( // Renamed from DelayCard and removed the Card wrapper
              delay(20)
            }
          }
-         Button(
+         // shiroikuma fork: the two timing buttons are house pills with their coloured icons.
+         SkPill(
+           label = stringResource(
+             if (delayType == DelayType.Audio) {
+               R.string.player_sheets_sub_delay_audio_sound_heard
+             } else {
+               R.string.player_sheets_sub_delay_subtitle_voice_heard
+             },
+           ),
+           modifier = Modifier.weight(1f),
+           icon = Icons.Default.Hearing,
+           iconTint = SkUi.color(SkRole.ICON_CALL),
+           enabled = isDirectionPositive != (delayType == DelayType.Audio),
+           fillWidth = true,
+           textSize = 14.sp,
            onClick = {
              isDirectionPositive = if (isDirectionPositive == null) delayType == DelayType.Audio else null
            },
+         )
+         SkPill(
+           label = stringResource(
+             if (delayType == DelayType.Audio) {
+               R.string.player_sheets_sub_delay_sound_sound_spotted
+             } else {
+               R.string.player_sheets_sub_delay_subtitle_text_seen
+             },
+           ),
            modifier = Modifier.weight(1f),
-           enabled = isDirectionPositive != (delayType == DelayType.Audio),
-         ) {
-           Text(
-             stringResource(
-               if (delayType == DelayType.Audio) {
-                 R.string.player_sheets_sub_delay_audio_sound_heard
-               } else {
-                 R.string.player_sheets_sub_delay_subtitle_voice_heard
-               },
-             ),
-           )
-         }
-         Button(
+           icon = Icons.Default.Visibility,
+           iconTint = SkUi.color(SkRole.ICON_CONTACT),
+           enabled = isDirectionPositive != (delayType == DelayType.Subtitle),
+           fillWidth = true,
+           textSize = 14.sp,
            onClick = {
              isDirectionPositive = if (isDirectionPositive == null) delayType != DelayType.Audio else null
            },
-           modifier = Modifier.weight(1f),
-           enabled = isDirectionPositive != (delayType == DelayType.Subtitle),
-         ) {
-           Text(
-             stringResource(
-               if (delayType == DelayType.Audio) {
-                 R.string.player_sheets_sub_delay_sound_sound_spotted
-               } else {
-                 R.string.player_sheets_sub_delay_subtitle_text_seen
-               },
-             ),
-           )
-         }
+         )
        }
        Row(
-         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+         horizontalArrangement = Arrangement.spacedBy(8.dp),
+         verticalAlignment = Alignment.CenterVertically,
        ) {
-         Button(
-           onClick = onApply,
+         SkPill(
+           label = stringResource(R.string.player_sheets_delay_set_as_default),
            modifier = Modifier.weight(1f),
+           main = true,
+           icon = Icons.Default.Save,
+           iconTint = SkUi.color(SkRole.ICON_CALL),
            enabled = isDirectionPositive == null,
-         ) {
-           Text(stringResource(R.string.player_sheets_delay_set_as_default))
-         }
-         FilledIconButton(
+           fillWidth = true,
+           textSize = 14.sp,
+           onClick = onApply,
+         )
+         SkPill(
+           label = stringResource(R.string.generic_reset),
+           icon = Icons.Default.Refresh,
+           iconTint = SkUi.color(SkRole.ICON_DELETE),
+           destructive = true,
+           enabled = isDirectionPositive == null,
+           textSize = 14.sp,
            onClick = onReset,
-           enabled = isDirectionPositive == null,
-         ) {
-           Icon(Icons.Default.Refresh, null)
-         }
+         )
        }
     }
 }
@@ -241,23 +236,13 @@ fun SubtitleDelayTitle(
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Row(
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.SpaceBetween,
-    modifier = modifier
-      .fillMaxWidth()
-      .padding(horizontal = MaterialTheme.spacing.medium)
-      .padding(top = MaterialTheme.spacing.small),
-  ) {
-    Text(
-      stringResource(R.string.player_sheets_sub_delay_card_title),
-      style = MaterialTheme.typography.titleLarge,
-    )
-    Spacer(Modifier.weight(1f))
-    IconButton(onClick = onClose) {
-      Icon(Icons.Default.Close, null, modifier = Modifier.size(32.dp))
-    }
-  }
+  SkPanelTitleBar(
+    title = stringResource(R.string.player_sheets_sub_delay_card_title),
+    icon = Icons.Default.Timer,
+    tint = SkUi.color(SkRole.PANEL_SUBTITLES),
+    onClose = onClose,
+    modifier = modifier,
+  )
 }
 
 enum class DelayType {

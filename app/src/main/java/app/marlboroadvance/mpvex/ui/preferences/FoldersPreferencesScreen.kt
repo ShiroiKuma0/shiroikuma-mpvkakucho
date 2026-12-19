@@ -17,24 +17,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Deselect
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOff
 import androidx.compose.material.icons.filled.RemoveCircle
 import androidx.compose.material.icons.outlined.Restore
-import androidx.compose.material3.AlertDialog
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.Checkbox
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.DropdownMenu
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -385,6 +388,7 @@ private fun AddFolderDialog(
         ) {
           DropdownMenuItem(
             text = { Text(stringResource(R.string.select_all)) },
+            leadingIcon = { Icon(Icons.Rounded.SelectAll, null, tint = app.marlboroadvance.mpvex.shiroikuma.sk.SkUi.color(app.marlboroadvance.mpvex.shiroikuma.sk.SkRole.ICON_VIEW)) },
             onClick = {
               selectionState = selectionState.selectAll(availableFolderPaths)
               showDropdown = false
@@ -392,6 +396,7 @@ private fun AddFolderDialog(
           )
           DropdownMenuItem(
             text = { Text(stringResource(R.string.invert_selection)) },
+            leadingIcon = { Icon(Icons.Rounded.SwapVert, null, tint = app.marlboroadvance.mpvex.shiroikuma.sk.SkUi.color(app.marlboroadvance.mpvex.shiroikuma.sk.SkRole.ICON_VIEW)) },
             onClick = {
               selectionState = selectionState.invertSelection(availableFolderPaths)
               showDropdown = false
@@ -399,6 +404,7 @@ private fun AddFolderDialog(
           )
           DropdownMenuItem(
             text = { Text(stringResource(R.string.deselect_all)) },
+            leadingIcon = { Icon(Icons.Rounded.Deselect, null, tint = app.marlboroadvance.mpvex.shiroikuma.sk.SkUi.color(app.marlboroadvance.mpvex.shiroikuma.sk.SkRole.ICON_VIEW)) },
             onClick = {
               selectionState = selectionState.clear()
               showDropdown = false

@@ -58,11 +58,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.Preference
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
-import me.zhanghai.compose.preference.SwitchPreference
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.SwitchPreference
 import me.zhanghai.compose.preference.TextFieldPreference
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.TextButton
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.AlertDialog
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.Checkbox
+import app.marlboroadvance.mpvex.shiroikuma.sk.m3.TextButton
 import android.net.Uri
 import org.koin.compose.koinInject
 

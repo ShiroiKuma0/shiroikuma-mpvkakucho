@@ -2,6 +2,10 @@
 
 package app.marlboroadvance.mpvex.presentation.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkSize
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 import android.annotation.SuppressLint
 import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
@@ -74,6 +78,7 @@ fun PlayerSheet(
   content: @Composable () -> Unit,
 ) {
   val scope = rememberCoroutineScope()
+  val house = app.marlboroadvance.mpvex.ui.theme.isHouseTheme
   val density = LocalDensity.current
   val latestOnDismissRequest by rememberUpdatedState(onDismissRequest)
   val maxWidth = customMaxWidth ?:
@@ -163,9 +168,13 @@ fun PlayerSheet(
             WindowInsets.systemBars
               .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
           ).imePadding(),
-      shape = MaterialTheme.shapes.extraLarge.copy(bottomEnd = ZeroCornerSize, bottomStart = ZeroCornerSize),
-      color = surfaceColor ?: MaterialTheme.colorScheme.surface,
-      tonalElevation = tonalElevation,
+      // shiroikuma fork: under the house theme a sheet of the player is a panel: its ground, frame and roundness.
+      shape = if (house) RoundedCornerShape(topStart = SkUi.dp(SkSize.PANEL_RADIUS), topEnd = SkUi.dp(SkSize.PANEL_RADIUS))
+        else MaterialTheme.shapes.extraLarge.copy(bottomEnd = ZeroCornerSize, bottomStart = ZeroCornerSize),
+      color = if (house) SkUi.color(SkRole.PANEL_GROUND) else surfaceColor ?: MaterialTheme.colorScheme.surface,
+      contentColor = if (house) SkUi.color(SkRole.PANEL_TEXT) else androidx.compose.material3.contentColorFor(surfaceColor ?: MaterialTheme.colorScheme.surface),
+      border = if (house && SkUi.dp(SkSize.PANEL_FRAME).value > 0f) androidx.compose.foundation.BorderStroke(SkUi.dp(SkSize.PANEL_FRAME), SkUi.color(SkRole.PANEL_FRAME)) else null,
+      tonalElevation = if (house) 0.dp else tonalElevation,
       content = {
         BackHandler(
           enabled = anchoredDraggableState.targetValue == 0,

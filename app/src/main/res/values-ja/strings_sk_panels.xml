@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- shiroikuma fork: プレーヤーのパネル（字幕と映像の設定、遅延）の白い熊の見た目の文字列。 -->
+<resources>
+    <string name="sk_pn_bold">太字</string>
+    <string name="sk_pn_italic">斜体</string>
+    <string name="sk_pn_align_left">左揃え</string>
+    <string name="sk_pn_align_center">中央揃え</string>
+    <string name="sk_pn_align_right">右揃え</string>
+</resources>

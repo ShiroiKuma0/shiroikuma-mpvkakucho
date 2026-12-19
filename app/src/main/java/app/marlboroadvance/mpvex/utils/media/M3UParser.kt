@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.utils.media
 
+import app.marlboroadvance.mpvex.R
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -80,7 +81,8 @@ object M3UParser {
         BufferedReader(InputStreamReader(inputStream, "UTF-8")).use { reader ->
           reader.readText()
         }
-      } ?: return@withContext M3UParseResult.Error("Failed to open file")
+      } ?: return@withContext M3UParseResult.Error(context.getString(R.string.fork_util_m3u_open_failed))
+
       
       // Get filename for playlist name
       val filename = context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
@@ -88,12 +90,13 @@ object M3UParser {
         if (nameIndex >= 0 && cursor.moveToFirst()) {
           cursor.getString(nameIndex)
         } else null
-      } ?: uri.lastPathSegment ?: "Local M3U Playlist"
+      } ?: uri.lastPathSegment ?: context.getString(R.string.fork_util_local_m3u_playlist)
       
       parseContent(content, filename)
     } catch (e: Exception) {
       Log.e(TAG, "Error parsing M3U playlist from URI", e)
-      M3UParseResult.Error("Failed to parse playlist: ${e.message}", e)
+      M3UParseResult.Error(context.getString(R.string.fork_util_m3u_parse_failed, e.message ?: ""), e)
+
     }
   }
   

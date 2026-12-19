@@ -1,5 +1,8 @@
 package app.marlboroadvance.mpvex.ui.player.controls.components.sheets
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import app.marlboroadvance.mpvex.R
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -29,6 +32,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
+import androidx.compose.material.icons.filled.PlayArrow
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkPanelHeading
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkRoundToggle
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
+import app.marlboroadvance.mpvex.shiroikuma.sk.skPillFrame
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -239,7 +249,7 @@ fun PlaylistSheet(
   val context = LocalContext.current
   val configuration = LocalConfiguration.current
 
-  val accentColor = MaterialTheme.colorScheme.primary
+  val accentColor = SkUi.color(SkRole.PANEL_TITLE)
 
   // shiroikuma fork: upstream forced list mode in portrait and only honoured the saved view-mode
   // preference in landscape. The chosen view mode now applies in both orientations.
@@ -305,57 +315,66 @@ fun PlaylistSheet(
     ) {
       Column(
         modifier = modifier.padding(
-          vertical = MaterialTheme.spacing.smaller,
+          vertical = 4.dp,
           horizontal = if (!isListMode) MaterialTheme.spacing.medium else 0.dp
         )
       ) {
         // Header showing current playlist info with toggle button
         val currentItem = playlist.find { it.isPlaying }
-        Row(
+        Column(
           modifier = Modifier
             .fillMaxWidth()
             .padding(
               horizontal = if (isListMode) MaterialTheme.spacing.medium else 0.dp,
-              vertical = MaterialTheme.spacing.small,
-            ),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.SpaceBetween,
+            )
+            .padding(bottom = 4.dp),
         ) {
+          // shiroikuma fork: the list/grid choice is available in both orientations
+          // (upstream showed its toggle in landscape only).
+          SkPanelHeading(
+            title = stringResource(R.string.fork_browser_playlist),
+            icon = Icons.AutoMirrored.Outlined.PlaylistPlay,
+            tint = SkUi.color(SkRole.ICON_VIEW),
+          ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              SkRoundToggle(
+                on = isListMode,
+                icon = Icons.AutoMirrored.Filled.ViewList,
+                contentDescription = stringResource(R.string.fork_player_playlist_switch_to_list),
+                tint = SkUi.color(SkRole.ICON_CONTACT),
+                onClick = { isListMode = true },
+              )
+              SkRoundToggle(
+                on = !isListMode,
+                icon = Icons.Default.GridView,
+                contentDescription = stringResource(R.string.fork_player_playlist_switch_to_grid),
+                tint = SkUi.color(SkRole.ICON_MESSAGE),
+                onClick = { isListMode = false },
+              )
+            }
+          }
           Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-            modifier = Modifier.weight(1f)
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
           ) {
             if (currentItem != null) {
+              Icon(Icons.Default.PlayArrow, null, tint = SkUi.color(SkRole.ICON_CALL), modifier = Modifier.size(16.dp))
               Text(
-                text = "Now Playing",
-                style = MaterialTheme.typography.titleSmall.copy(
-                  fontWeight = FontWeight.Bold,
-                  color = accentColor,
-                ),
+                text = stringResource(R.string.fork_player_playlist_now_playing),
+                color = SkUi.color(SkRole.PANEL_TEXT),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
               )
               Text(
                 text = "•",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = SkUi.color(SkRole.TEXT_NOTE),
+                fontSize = 13.sp,
               )
             }
             Text(
-              text = "$totalCount items",
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-
-          // shiroikuma fork: the list/grid toggle is available in both orientations
-          // (upstream showed it in landscape only).
-          IconButton(
-            onClick = { isListMode = !isListMode }
-          ) {
-            Icon(
-              imageVector = if (isListMode) Icons.Default.GridView else Icons.AutoMirrored.Filled.ViewList,
-              contentDescription = if (isListMode) "Switch to Grid View" else "Switch to List View",
-              tint = MaterialTheme.colorScheme.onSurfaceVariant
+              text = pluralStringResource(R.plurals.fork_player_playlist_item_count, totalCount, totalCount),
+              color = SkUi.color(SkRole.TEXT_NOTE),
+              fontSize = 13.sp,
             )
           }
         }
@@ -435,14 +454,11 @@ fun PlaylistTrackListItem(
     }
   }
 
+  // shiroikuma fork: the playing item is marked by a thick frame, never a fill.
   val borderModifier = if (item.isPlaying) {
-    Modifier.border(
-      width = 2.dp,
-      brush = Brush.linearGradient(listOf(accentColor, accentSecondary)),
-      shape = RoundedCornerShape(12.dp),
-    )
+    Modifier.skPillFrame(true, SkUi.color(SkRole.PILL_FRAME), RoundedCornerShape(12.dp))
   } else {
-    Modifier
+    Modifier.skPillFrame(false, SkUi.color(SkRole.PANEL_CARD_FRAME), RoundedCornerShape(12.dp))
   }
 
   Surface(
@@ -450,22 +466,18 @@ fun PlaylistTrackListItem(
       .fillMaxWidth()
       .padding(
         horizontal = MaterialTheme.spacing.medium,
-        vertical = MaterialTheme.spacing.extraSmall,
+        vertical = 3.dp,
       )
       .clip(RoundedCornerShape(12.dp))
       .then(borderModifier)
       .clickable(onClick = onClick),
-    color = if (item.isPlaying) {
-      MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f)
-    } else {
-      Color.Transparent
-    },
+    color = Color.Transparent,
     shape = RoundedCornerShape(12.dp),
   ) {
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(MaterialTheme.spacing.smaller),
+        .padding(horizontal = 6.dp, vertical = 4.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
@@ -482,7 +494,7 @@ fun PlaylistTrackListItem(
         thumbnail?.let { bmp ->
           Image(
             bitmap = bmp.asImageBitmap(),
-            contentDescription = "Thumbnail",
+            contentDescription = stringResource(R.string.fork_player_playlist_thumbnail),
             modifier = Modifier.matchParentSize(),
             contentScale = ContentScale.Crop,
           )
@@ -513,7 +525,7 @@ fun PlaylistTrackListItem(
               fontWeight = FontWeight.Bold,
               fontSize = 12.sp,
             ),
-            color = Color.White,
+            color = app.marlboroadvance.mpvex.ui.theme.playerTextColor,
           )
         }
       }
@@ -591,7 +603,7 @@ fun PlaylistTrackListItem(
             shape = RoundedCornerShape(16.dp),
           ) {
             Text(
-              text = "Playing",
+              text = stringResource(R.string.notification_playing),
               modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
               style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.SemiBold,
@@ -635,14 +647,11 @@ fun PlaylistTrackGridItem(
     }
   }
 
+  // shiroikuma fork: the playing item is marked by a thick frame, never a fill.
   val borderModifier = if (item.isPlaying) {
-    Modifier.border(
-      width = 2.dp,
-      brush = Brush.linearGradient(listOf(accentColor, accentSecondary)),
-      shape = RoundedCornerShape(12.dp),
-    )
+    Modifier.skPillFrame(true, SkUi.color(SkRole.PILL_FRAME), RoundedCornerShape(12.dp))
   } else {
-    Modifier
+    Modifier.skPillFrame(false, SkUi.color(SkRole.PANEL_CARD_FRAME), RoundedCornerShape(12.dp))
   }
 
   // YouTube-style vertical card
@@ -652,12 +661,12 @@ fun PlaylistTrackGridItem(
       .clip(RoundedCornerShape(12.dp))
       .then(borderModifier)
       .clickable(onClick = onClick),
-    color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f),
+    color = Color.Transparent,
     shape = RoundedCornerShape(12.dp),
   ) {
     Column(
-      modifier = Modifier.padding(MaterialTheme.spacing.smaller),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+      modifier = Modifier.padding(6.dp),
+      verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
       // Thumbnail with 16:9 aspect ratio
       Box(
@@ -672,7 +681,7 @@ fun PlaylistTrackGridItem(
         thumbnail?.let { bmp ->
           Image(
             bitmap = bmp.asImageBitmap(),
-            contentDescription = "Thumbnail",
+            contentDescription = stringResource(R.string.fork_player_playlist_thumbnail),
             modifier = Modifier.matchParentSize(),
             contentScale = ContentScale.Crop,
           )
@@ -703,7 +712,7 @@ fun PlaylistTrackGridItem(
               fontWeight = FontWeight.Bold,
               fontSize = 12.sp,
             ),
-            color = Color.White,
+            color = app.marlboroadvance.mpvex.ui.theme.playerTextColor,
           )
         }
 
@@ -725,7 +734,7 @@ fun PlaylistTrackGridItem(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
               ),
-              color = Color.White,
+              color = app.marlboroadvance.mpvex.ui.theme.playerTextColor,
             )
           }
         } else {
@@ -808,7 +817,7 @@ fun PlaylistTrackGridItem(
               shape = RoundedCornerShape(4.dp),
             ) {
               Text(
-                text = "Playing",
+                text = stringResource(R.string.notification_playing),
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.labelSmall.copy(
                   fontSize = 10.sp,
