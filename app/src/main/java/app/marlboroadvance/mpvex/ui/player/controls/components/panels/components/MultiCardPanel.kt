@@ -56,7 +56,8 @@ fun MultiCardPanel(
 ) {
   BackHandler(onBack = onDismissRequest)
   val orientation = LocalConfiguration.current.orientation
-  val cards = remember { movableContentOf { p1: Int, p2: Modifier -> cards(p1, p2) } }
+  // shiroikuma fork: the cards' text in the panels' text scale.
+  val cards = remember { movableContentOf { p1: Int, p2: Modifier -> app.marlboroadvance.mpvex.shiroikuma.sk.SkPanelScale { cards(p1, p2) } } }
 
   ConstraintLayout(modifier = modifier.fillMaxSize()) {
     val settingsCards = createRef()

@@ -49,8 +49,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBar
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
@@ -73,11 +71,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -100,7 +95,7 @@ import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.FileOperationProgressDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.FolderPickerDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameDialog
-import app.marlboroadvance.mpvex.ui.browser.dialogs.SortDialog
+import app.marlboroadvance.mpvex.ui.browser.dialogs.ViewOptionsDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.ViewModeSelector
 import app.marlboroadvance.mpvex.ui.browser.dialogs.VisibilityToggle
 import app.marlboroadvance.mpvex.ui.browser.selection.rememberSelectionManager
@@ -188,7 +183,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
   // UI state
   val isRefreshing = remember { mutableStateOf(false) }
   val showLinkDialog = remember { mutableStateOf(false) }
-  val sortDialogOpen = rememberSaveable { mutableStateOf(false) }
+  val viewOptionsOpen = rememberSaveable { mutableStateOf(false) }
   val deleteDialogOpen = rememberSaveable { mutableStateOf(false) }
   val renameDialogOpen = rememberSaveable { mutableStateOf(false) }
   val addToPlaylistDialogOpen = rememberSaveable { mutableStateOf(false) }
@@ -202,8 +197,11 @@ fun FileSystemBrowserScreen(path: String? = null) {
   var isSearching by rememberSaveable { mutableStateOf(false) }
   var searchResults by remember { mutableStateOf<List<FileSystemItem>>(emptyList()) }
   var isSearchLoading by remember { mutableStateOf(false) }
-  val keyboardController = LocalSoftwareKeyboardController.current
-  val focusRequester = remember { FocusRequester() }
+  val folderSortType by browserPreferences.folderSortType.collectAsState()
+  val folderSortOrder by browserPreferences.folderSortOrder.collectAsState()
+
+  // 白い熊: the search field is always there; typing is what searches
+  LaunchedEffect(searchQuery) { isSearching = searchQuery.isNotBlank() }
   
   // Get navigation bar height from MainScreen
   val navigationBarHeight = app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight.current
@@ -378,13 +376,6 @@ fun FileSystemBrowserScreen(path: String? = null) {
   }
 
   // Search functionality - recursive search through all subfolders
-  LaunchedEffect(isSearching) {
-    if (isSearching) {
-      focusRequester.requestFocus()
-      keyboardController?.show()
-    }
-  }
-
   LaunchedEffect(searchQuery, isSearching, isAtRoot, items) {
     if (isSearching && searchQuery.isNotBlank()) {
       isSearchLoading = true
@@ -432,58 +423,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
   Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
       topBar = {
-        if (isSearching) {
-          // Search mode - show search bar instead of top bar
-          SearchBar(
-            inputField = {
-              SearchBarDefaults.InputField(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                onSearch = { },
-                expanded = false,
-                onExpandedChange = { },
-                placeholder = {
-                  Text(
-                    if (isAtRoot) {
-                      stringResource(R.string.fork_browser_search_all_volumes)
-                    } else {
-                      stringResource(R.string.fork_browser_search_in, breadcrumbs.lastOrNull()?.name ?: stringResource(R.string.fork_browser_directory_word))
-                    }
-                  )
-                },
-                leadingIcon = {
-                  Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = stringResource(R.string.settings_search_title),
-                  )
-                },
-                trailingIcon = {
-                  IconButton(
-                    onClick = {
-                      isSearching = false
-                      searchQuery = ""
-                    },
-                  ) {
-                    Icon(
-                      imageVector = Icons.Filled.Close,
-                      contentDescription = stringResource(R.string.generic_cancel),
-                    )
-                  }
-                },
-                modifier = Modifier.focusRequester(focusRequester),
-              )
-            },
-            expanded = false,
-            onExpandedChange = { },
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(28.dp),
-            tonalElevation = 6.dp,
-          ) {
-            // Empty content for SearchBar
-          }
-        } else {
+        Column {
           BrowserTopBar(
             title = if (isAtRoot) {
               stringResource(app.marlboroadvance.mpvex.R.string.app_name)
@@ -502,10 +442,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
               folderSelectionManager.clear()
               videoSelectionManager.clear()
             },
-            onSortClick = { sortDialogOpen.value = true },
-            onSearchClick = {
-              isSearching = !isSearching
-            },
+            onSortClick = { viewOptionsOpen.value = true },
             onSettingsClick = {
               backstack.add(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
             },
@@ -636,6 +573,26 @@ fun FileSystemBrowserScreen(path: String? = null) {
               { addToPlaylistDialogOpen.value = true }
             } else null,
           )
+          if (!isInSelectionMode) {
+            app.marlboroadvance.mpvex.shiroikuma.FileSystemFilterHead(
+              total = items.size,
+              shown = if (isSearching) searchResults.size else items.size,
+              query = searchQuery,
+              onQuery = { searchQuery = it },
+              hint = if (isAtRoot) {
+                stringResource(R.string.fork_browser_search_all_volumes)
+              } else {
+                stringResource(R.string.fork_browser_search_in, breadcrumbs.lastOrNull()?.name ?: stringResource(R.string.fork_browser_directory_word))
+              },
+              sortType = folderSortType,
+              sortOrder = folderSortOrder,
+              onSort = { type, order ->
+                browserPreferences.folderSortType.set(type)
+                browserPreferences.folderSortOrder.set(order)
+              },
+              modifier = Modifier.padding(bottom = 4.dp),
+            )
+          }
         }
       },
       floatingActionButton = {
@@ -867,9 +824,10 @@ fun FileSystemBrowserScreen(path: String? = null) {
       onPlayLink = { url -> MediaUtils.playFile(url, context, "play_link") },
     )
 
-    FileSystemSortDialog(
-      isOpen = sortDialogOpen.value,
-      onDismiss = { sortDialogOpen.value = false },
+    // 白い熊: view options only — sorting is the "Sort by" group of the filter head
+    FileSystemViewOptionsDialog(
+      isOpen = viewOptionsOpen.value,
+      onDismiss = { viewOptionsOpen.value = false },
       isAtRoot = isAtRoot,
     )
 
@@ -1401,7 +1359,7 @@ private fun FileSystemSearchContent(
 }
 
 @Composable
-fun FileSystemSortDialog(
+private fun FileSystemViewOptionsDialog(
   isOpen: Boolean,
   onDismiss: () -> Unit,
   isAtRoot: Boolean = true,
@@ -1409,8 +1367,6 @@ fun FileSystemSortDialog(
   val browserPreferences = koinInject<BrowserPreferences>()
   val appearancePreferences = koinInject<app.marlboroadvance.mpvex.preferences.AppearancePreferences>()
   val folderViewMode by browserPreferences.folderViewMode.collectAsState()
-  val folderSortType by browserPreferences.folderSortType.collectAsState()
-  val folderSortOrder by browserPreferences.folderSortOrder.collectAsState()
   val showVideoThumbnails by browserPreferences.showVideoThumbnails.collectAsState()
   val showTotalVideosChip by browserPreferences.showTotalVideosChip.collectAsState()
   val showTotalSizeChip by browserPreferences.showTotalSizeChip.collectAsState()
@@ -1422,49 +1378,10 @@ fun FileSystemSortDialog(
   val showSubtitleIndicator by browserPreferences.showSubtitleIndicator.collectAsState()
   val unlimitedNameLines by appearancePreferences.unlimitedNameLines.collectAsState()
 
-  val forkSortOldest = stringResource(R.string.fork_browser_oldest)
-  val forkSortNewest = stringResource(R.string.fork_browser_newest)
-  val forkSortSmallest = stringResource(R.string.fork_browser_smallest)
-  val forkSortLargest = stringResource(R.string.fork_browser_largest)
-  val forkSortAsc = stringResource(R.string.fork_browser_asc)
-  val forkSortDesc = stringResource(R.string.fork_browser_desc)
-
-  SortDialog(
+  ViewOptionsDialog(
     isOpen = isOpen,
     onDismiss = onDismiss,
-    title = stringResource(R.string.fork_browser_sort_view_options),
-    sortType = folderSortType.displayName,
-    onSortTypeChange = { typeName ->
-      app.marlboroadvance.mpvex.preferences.FolderSortType.entries.find { it.displayName == typeName }?.let {
-        browserPreferences.folderSortType.set(it)
-      }
-    },
-    sortOrderAsc = folderSortOrder.isAscending,
-    onSortOrderChange = { isAsc ->
-      browserPreferences.folderSortOrder.set(
-        if (isAsc) app.marlboroadvance.mpvex.preferences.SortOrder.Ascending
-        else app.marlboroadvance.mpvex.preferences.SortOrder.Descending,
-      )
-    },
-    types = listOf(
-      app.marlboroadvance.mpvex.preferences.FolderSortType.Title.displayName,
-      app.marlboroadvance.mpvex.preferences.FolderSortType.Date.displayName,
-      app.marlboroadvance.mpvex.preferences.FolderSortType.Size.displayName,
-    ),
-    icons = listOf(
-      Icons.Filled.Title,
-      Icons.Filled.CalendarToday,
-      Icons.Filled.SwapVert,
-    ),
-    getLabelForType = { type, _ ->
-      when (type) {
-        app.marlboroadvance.mpvex.preferences.FolderSortType.Title.displayName -> Pair("A-Z", "Z-A")
-        app.marlboroadvance.mpvex.preferences.FolderSortType.Date.displayName -> Pair(forkSortOldest, forkSortNewest)
-        app.marlboroadvance.mpvex.preferences.FolderSortType.Size.displayName -> Pair(forkSortSmallest, forkSortLargest)
-        else -> Pair(forkSortAsc, forkSortDesc)
-      }
-    },
-    showSortOptions = true,
+    title = stringResource(R.string.fork_browser_view_options),
     viewModeSelector = ViewModeSelector(
       label = stringResource(R.string.fork_browser_view_mode),
       firstOptionLabel = stringResource(R.string.fork_browser_directory),

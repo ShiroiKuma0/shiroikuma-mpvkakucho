@@ -330,6 +330,7 @@ class PlayerActivity :
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    live = java.lang.ref.WeakReference(this)
     setContentView(binding.root)
 
     // OPTIMIZATION: Set volume control stream so hardware buttons control media volume
@@ -515,11 +516,17 @@ class PlayerActivity :
       MpvexTheme {
         // shiroikuma fork: under the controls, the subtitle track the app draws in its own look.
         app.marlboroadvance.mpvex.shiroikuma.SubtitleOverlayLayer()
+        // shiroikuma fork: while a cast runs, black over the picture and the subtitles.
+        app.marlboroadvance.mpvex.shiroikuma.cast.CastCover()
         PlayerControls(
           viewModel = viewModel,
           onBackPress = { leavePlayer() },
           modifier = Modifier,
         )
+        // … and over the controls' empty middle, what the TV is playing.
+        app.marlboroadvance.mpvex.shiroikuma.cast.CastInfo(viewModel)
+        // shiroikuma fork: brief messages over the player (Cast says here what went wrong).
+        app.marlboroadvance.mpvex.shiroikuma.sk.SkToastHost()
       }
     }
   }
@@ -593,6 +600,8 @@ class PlayerActivity :
   @RequiresApi(Build.VERSION_CODES.P)
   override fun onDestroy() {
     Log.d(TAG, "PlayerActivity onDestroy")
+    // shiroikuma fork: a cast belongs to the player — leaving it stops the TV. Before mpv goes away.
+    app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.stop(syncLocal = false)
     // shiroikuma fork: outside the player the settings screens work on the common look.
     subtitlesPreferences.useLookOf(null)
 
@@ -2095,7 +2104,9 @@ class PlayerActivity :
       return oldState?.lastPosition ?: 0
     }
 
-    val pos = viewModel.pos ?: 0
+    // shiroikuma fork: while a cast runs, the place to save is the TV's.
+    val cast = app.marlboroadvance.mpvex.shiroikuma.cast.CastSession
+    val pos = if (cast.active) cast.position.toInt() else viewModel.pos ?: 0
     val duration = viewModel.duration ?: 0
     return if (pos < duration - 1) pos else 0
   }
@@ -3496,6 +3507,18 @@ class PlayerActivity :
 
 
   companion object {
+    // shiroikuma fork: the player that is open, if one is — see MainActivity.onResume.
+    @Volatile private var live: java.lang.ref.WeakReference<PlayerActivity>? = null
+
+    /**
+     * True while a player is open behind the main screen: neither closing nor shown as a small
+     * picture. The launcher's icon then leads back to it instead of to the list (白い熊, 2026-12-19).
+     */
+    fun isOpenBehind(): Boolean {
+      val p = live?.get() ?: return false
+      return !p.isFinishing && !p.isDestroyed && !p.isInPictureInPictureMode
+    }
+
     /**
      * Intent action used to return playback result data to the calling activity.
      */

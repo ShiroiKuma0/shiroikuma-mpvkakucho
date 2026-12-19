@@ -37,8 +37,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBar
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
@@ -57,10 +55,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.marlboroadvance.mpvex.database.repository.PlaylistRepository
@@ -106,8 +101,8 @@ object PlaylistScreen : Screen {
     // Search state
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var isSearching by rememberSaveable { mutableStateOf(false) }
-    val keyboardController = LocalSoftwareKeyboardController.current
-    val focusRequester = remember { FocusRequester() }
+    // 白い熊: the search field is always there; typing is what searches
+    LaunchedEffect(searchQuery) { isSearching = searchQuery.isNotBlank() }
 
     // Filter playlists based on search query
     val filteredPlaylists = if (isSearching && searchQuery.isNotBlank()) {
@@ -116,14 +111,6 @@ object PlaylistScreen : Screen {
       }
     } else {
       playlistsWithCount
-    }
-
-    // Request focus when search is activated
-    LaunchedEffect(isSearching) {
-      if (isSearching) {
-        focusRequester.requestFocus()
-        keyboardController?.show()
-      }
     }
 
     // Selection manager - use filtered list
@@ -176,50 +163,7 @@ object PlaylistScreen : Screen {
 
     Scaffold(
         topBar = {
-          if (isSearching) {
-            // Search mode - show search bar
-            SearchBar(
-              inputField = {
-                SearchBarDefaults.InputField(
-                  query = searchQuery,
-                  onQueryChange = { searchQuery = it },
-                  onSearch = { },
-                  expanded = false,
-                  onExpandedChange = { },
-                  placeholder = { Text(stringResource(R.string.search_playlists)) },
-                  leadingIcon = {
-                    Icon(
-                      imageVector = Icons.Filled.Search,
-                      contentDescription = stringResource(R.string.settings_search_title),
-                    )
-                  },
-                  trailingIcon = {
-                    IconButton(
-                      onClick = {
-                        isSearching = false
-                        searchQuery = ""
-                      },
-                    ) {
-                      Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.generic_cancel),
-                      )
-                    }
-                  },
-                  modifier = Modifier.focusRequester(focusRequester),
-                )
-              },
-              expanded = false,
-              onExpandedChange = { },
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-              shape = RoundedCornerShape(28.dp),
-              tonalElevation = 6.dp,
-            ) {
-              // Empty content for SearchBar
-            }
-          } else {
+          Column {
             BrowserTopBar(
               title = stringResource(R.string.playlists),
               isInSelectionMode = selectionManager.isInSelectionMode,
@@ -228,7 +172,6 @@ object PlaylistScreen : Screen {
               onBackClick = null,
               onCancelSelection = { selectionManager.clear() },
               isSingleSelection = selectionManager.isSingleSelection,
-              onSearchClick = { isSearching = true },
               onSettingsClick = {
                 backStack.add(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
               },
@@ -244,6 +187,16 @@ object PlaylistScreen : Screen {
               onInvertSelection = { selectionManager.invertSelection() },
               onDeselectAll = { selectionManager.clear() },
             )
+            if (!selectionManager.isInSelectionMode && playlistsWithCount.isNotEmpty()) {
+              app.marlboroadvance.mpvex.shiroikuma.SearchFilterHead(
+                query = searchQuery,
+                onQuery = { searchQuery = it },
+                hint = stringResource(R.string.search_playlists),
+                shown = filteredPlaylists.size,
+                total = playlistsWithCount.size,
+                modifier = Modifier.padding(bottom = 4.dp),
+              )
+            }
           }
         },
         floatingActionButton = {

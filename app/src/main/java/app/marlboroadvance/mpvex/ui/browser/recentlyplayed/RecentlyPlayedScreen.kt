@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -52,6 +53,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -114,10 +116,23 @@ object RecentlyPlayedScreen : Screen {
     
     val coroutineScope = rememberCoroutineScope()
     
+    // 白い熊: the filter look — the search text narrows the list
+    var filterQuery by rememberSaveable { mutableStateOf("") }
+    val shownItems = remember(recentItems, filterQuery) {
+      recentItems.filter { item ->
+        when (item) {
+          is RecentlyPlayedItem.VideoItem ->
+            app.marlboroadvance.mpvex.shiroikuma.skMatches(item.video.displayName + " " + item.video.path, filterQuery)
+          is RecentlyPlayedItem.PlaylistItem ->
+            app.marlboroadvance.mpvex.shiroikuma.skMatches(item.playlist.name, filterQuery)
+        }
+      }
+    }
+
     // Selection manager for all items (videos and playlists)
     val selectionManager =
       rememberSelectionManager(
-        items = recentItems,
+        items = shownItems,
         getId = { item ->
           when (item) {
             is RecentlyPlayedItem.VideoItem -> "video_${item.video.id}"
@@ -189,6 +204,7 @@ object RecentlyPlayedScreen : Screen {
 
     Scaffold(
         topBar = {
+          androidx.compose.foundation.layout.Column {
           BrowserTopBar(
             title = stringResource(R.string.pref_advanced_enable_recently_played_title),
             isInSelectionMode = selectionManager.isInSelectionMode,
@@ -213,6 +229,17 @@ object RecentlyPlayedScreen : Screen {
             onDeselectAll = { selectionManager.clear() },
             onDeleteClick = { deleteDialogOpen.value = true },
           )
+          if (!selectionManager.isInSelectionMode && enableRecentlyPlayed && recentItems.isNotEmpty()) {
+            app.marlboroadvance.mpvex.shiroikuma.SearchFilterHead(
+              query = filterQuery,
+              onQuery = { filterQuery = it },
+              hint = stringResource(R.string.sk_flt_search_recent),
+              shown = shownItems.size,
+              total = recentItems.size,
+              modifier = Modifier.padding(bottom = 4.dp),
+            )
+          }
+          }
         },
       floatingActionButton = {
         FloatingActionButtonMenu(
@@ -334,9 +361,24 @@ object RecentlyPlayedScreen : Screen {
           }
         }
 
+        shownItems.isEmpty() -> {
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .padding(padding),
+            contentAlignment = Alignment.Center,
+          ) {
+            EmptyState(
+              icon = Icons.Filled.Search,
+              title = stringResource(R.string.fork_browser_no_results_found),
+              message = stringResource(R.string.fork_browser_try_different_search),
+            )
+          }
+        }
+
         else -> {
           RecentItemsContent(
-            recentItems = recentItems,
+            recentItems = shownItems,
             playlistRepository = playlistRepository,
             selectionManager = selectionManager,
             onVideoClick = { video ->

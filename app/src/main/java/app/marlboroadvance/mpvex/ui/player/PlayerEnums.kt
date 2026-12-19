@@ -101,6 +101,8 @@ enum class Sheets {
   AspectRatios,
   Playlist,
   FrameNavigation,
+  // shiroikuma fork: the Cast menu — the TVs found, and the TV's remote while a cast runs.
+  Cast,
 }
 
 enum class Panels {

@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Link
@@ -81,6 +82,13 @@ object NetworkStreamingScreen : Screen {
 
     val connections by viewModel.connections.collectAsState()
     val connectionStatuses by viewModel.connectionStatuses.collectAsState()
+    // 白い熊: the filter look — the search text narrows the connections
+    var filterQuery by rememberSaveable { mutableStateOf("") }
+    val shownConnections = remember(connections, filterQuery) {
+      connections.filter {
+        app.marlboroadvance.mpvex.shiroikuma.skMatches(it.name + " " + it.host + " " + it.protocol.displayName, filterQuery)
+      }
+    }
     val browserPreferences = koinInject<app.marlboroadvance.mpvex.preferences.BrowserPreferences>()
     var showAddSheet by remember { mutableStateOf(false) }
     var editingConnection by remember { mutableStateOf<NetworkConnection?>(null) }
@@ -118,6 +126,7 @@ object NetworkStreamingScreen : Screen {
 
     Scaffold(
         topBar = {
+          Column {
           BrowserTopBar(
             title = stringResource(R.string.network),
             isInSelectionMode = false,
@@ -145,6 +154,17 @@ object NetworkStreamingScreen : Screen {
           onInvertSelection = null,
           onDeselectAll = null,
         )
+          if (connections.isNotEmpty()) {
+            app.marlboroadvance.mpvex.shiroikuma.SearchFilterHead(
+              query = filterQuery,
+              onQuery = { filterQuery = it },
+              hint = stringResource(R.string.sk_flt_search_connections),
+              shown = shownConnections.size,
+              total = connections.size,
+              modifier = Modifier.padding(bottom = 4.dp),
+            )
+          }
+          }
       },
       floatingActionButton = {
         val navigationBarHeight = app.marlboroadvance.mpvex.ui.browser.LocalNavigationBarHeight.current
@@ -229,8 +249,16 @@ object NetworkStreamingScreen : Screen {
                 }
               }
             }
+          } else if (shownConnections.isEmpty()) {
+            item {
+              EmptyState(
+                icon = Icons.Filled.Search,
+                title = stringResource(R.string.fork_browser_no_results_found),
+                message = stringResource(R.string.fork_browser_try_different_search),
+              )
+            }
           } else {
-            items(connections, key = { it.id }) { connection ->
+            items(shownConnections, key = { it.id }) { connection ->
               val status = connectionStatuses[connection.id]
               NetworkConnectionCard(
                 connection = connection,

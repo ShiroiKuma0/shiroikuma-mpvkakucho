@@ -129,9 +129,11 @@ class UpdateManager(
     }
 
     private fun isNewerVersion(remote: String, current: String): Boolean {
-        // shiroikuma fork: our versions are "<upstream>+<pin>+<build>", e.g.
-        // "1.3.1+2026-09-25.12-07.g2afbe2fd+000", and the release tags match; older ones have no
-        // pin ("1.3.1+001", "1.2.9+8"). Upstream's parser split on "." alone, so the last
+        // shiroikuma fork: from 2.0.0 on the version is our own, "<x>.<y>.<z>+<build>"
+        // ("2.0.0+000"), and the release tags match. Published before that: the pinned
+        // "<upstream>+<pin>+<build>" ("1.3.1+2026-09-25.12-07.g2afbe2fd+007") and the unpinned
+        // "1.3.1+001", "1.2.9+8". All three forms are read here, and every own version stands
+        // above every older one through its first number. Upstream's parser split on "." alone, so the last
         // component came out as "9+3", failed toIntOrNull() and fell back to 0 — every fork build
         // compared equal to every other and no update was ever offered.
         //

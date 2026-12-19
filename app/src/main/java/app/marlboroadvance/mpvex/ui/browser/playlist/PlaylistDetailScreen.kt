@@ -41,8 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBar
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,10 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.marlboroadvance.mpvex.database.repository.PlaylistRepository
@@ -128,8 +123,8 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
     // Search state
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var isSearching by rememberSaveable { mutableStateOf(false) }
-    val keyboardController = LocalSoftwareKeyboardController.current
-    val focusRequester = remember { FocusRequester() }
+    // 白い熊: the search field is always there; typing is what searches
+    LaunchedEffect(searchQuery) { isSearching = searchQuery.isNotBlank() }
 
     // Filter video items based on search query
     val filteredVideoItems = if (isSearching && searchQuery.isNotBlank()) {
@@ -141,14 +136,6 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
       videoItems
     }
     val filteredVideos = filteredVideoItems.map { it.video }
-
-    // Request focus when search is activated
-    LaunchedEffect(isSearching) {
-      if (isSearching) {
-        focusRequester.requestFocus()
-        keyboardController?.show()
-      }
-    }
 
     // Selection manager - use playlist item ID as unique key, work with filtered items
     val selectionManager =
@@ -191,50 +178,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
 
     Scaffold(
       topBar = {
-        if (isSearching) {
-          // Search mode - show search bar
-          SearchBar(
-            inputField = {
-              SearchBarDefaults.InputField(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                onSearch = { },
-                expanded = false,
-                onExpandedChange = { },
-                placeholder = { Text(stringResource(R.string.search_videos)) },
-                leadingIcon = {
-                  Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = stringResource(R.string.settings_search_title),
-                  )
-                },
-                trailingIcon = {
-                  IconButton(
-                    onClick = {
-                      isSearching = false
-                      searchQuery = ""
-                    },
-                  ) {
-                    Icon(
-                      imageVector = Icons.Filled.Close,
-                      contentDescription = stringResource(R.string.generic_cancel),
-                    )
-                  }
-                },
-                modifier = Modifier.focusRequester(focusRequester),
-              )
-            },
-            expanded = false,
-            onExpandedChange = { },
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(28.dp),
-            tonalElevation = 6.dp,
-          ) {
-            // Empty content for SearchBar
-          }
-        } else {
+        Column {
           BrowserTopBar(
             title = playlist?.name ?: stringResource(R.string.fork_browser_playlist),
             isInSelectionMode = selectionManager.isInSelectionMode,
@@ -306,22 +250,11 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
                   Row(
                     verticalAlignment = Alignment.CenterVertically,
                   ) {
-                    // Search button
-                    IconButton(
-                      onClick = { isSearching = true },
-                    ) {
-                      Icon(
-                        imageVector = Icons.Filled.Search,
-                        contentDescription = stringResource(R.string.search_videos),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                      )
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
-
                     // Reorder button (hide for M3U playlists)
                     if (playlist?.isM3uPlaylist != true) {
                       IconButton(
-                        onClick = { isReorderMode = true },
+                        // 白い熊: the order is that of the whole playlist, so the search is cleared first
+                        onClick = { searchQuery = ""; isReorderMode = true },
                       ) {
                         Icon(
                           imageVector = Icons.Outlined.SwapVert,
@@ -411,6 +344,16 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
               }
             },
           )
+          if (!selectionManager.isInSelectionMode && !isReorderMode && videoItems.isNotEmpty()) {
+            app.marlboroadvance.mpvex.shiroikuma.SearchFilterHead(
+              query = searchQuery,
+              onQuery = { searchQuery = it },
+              hint = stringResource(R.string.search_videos),
+              shown = filteredVideoItems.size,
+              total = videoItems.size,
+              modifier = Modifier.padding(bottom = 4.dp),
+            )
+          }
         }
       },
       floatingActionButton = { },

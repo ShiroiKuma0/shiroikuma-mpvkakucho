@@ -6,6 +6,46 @@ release newly contains under “Upstream mpvEx”.
 
 ## Unreleased
 
+### 白い熊 mpv拡張
+
+- **Cast: a video plays on a TV.** A Cast button in the player (top right, left of the audio
+  button; movable in the layout editor) lists the TVs found on the Wi-Fi and remembers the last
+  one. While a cast runs, the player is the TV’s remote: play and pause, the seek bar with the TV’s
+  real position, the TV’s volume and mute, and “Stop casting”. The place reached on the TV is
+  saved as the video’s position. The phone keeps serving the video with the screen off.
+- **Two ways to a TV, both listed.** “The TV’s own player” (UPnP/DLNA) plays every format the TV
+  knows. “Chromecast” gets the subtitles from the phone in the app’s subtitle look and switches
+  them at once, but shows text subtitles only and cannot play every sound format; the app says so
+  when the TV drops a video. Each group has a note behind its “i”.
+- **The subtitle and audio buttons act on the TV while casting.** One subtitle track or none. The
+  file on the phone is never changed: the app shows the TV only the chosen tracks while it serves
+  the video. On the TV’s own player a change starts the video again at the same place.
+- **A TV whose own player does not answer is listed, dimmed**, with the advice to restart the TV.
+  After the TV has been off, it keeps announcing its player while the player refuses every
+  connection; before, such a TV was simply missing from the list.
+- **Chromecast tries the other audio tracks by itself** when the TV drops a video because of its
+  sound format, and says which track plays.
+- **The size of the filter badge is a setting** on the UI page, section “Filters”.
+- **While casting, the phone shows no picture and no subtitles.** In their place: the TV’s position
+  in large digits and a card with the TV, the state, the audio track and the subtitle track; a tap
+  on a row opens its sheet. The controls stay on screen for as long as the cast runs.
+- **The volume swipe sets the TV’s volume while casting**, and the volume slider shows it, 0–100.
+- **The text of every sheet and panel is a quarter larger**, and its size is a setting on the UI
+  page, section “Panels” (“Text size in sheets and panels”, 80–200 %).
+- **The casting info shows the tracks as the track sheets do** — language tag, name, codec and
+  channel tags — in larger type.
+- **The app’s icon leads back to the player** while a video is open in it — playing, paused or
+  cast — instead of to the list.
+- **Tags and the Cast menu’s warning read better**: the words are in the text colour, larger, and
+  the colour is in the frame — and, for the warning, in its sign.
+- **Our own version numbering.** The version is now `2.0.0+000`: three numbers of ours and the
+  build counter. Upstream’s version and the upstream commit the fork stands on are shown in “About
+  this app” on the UI page.
+- **The filter look on every list that is narrowed.** The file-system browser, the playlists, a
+  playlist’s videos, the recently played list and the network lists have the always-visible search
+  field with its count; the file-system browser also has “Sort by” in the fold-under. The sort
+  parts of the old dialogs are gone; what remains there is “View Options”.
+
 ## 1.3.1+2026-09-25.12-07.g2afbe2fd+007 — 2026-12-19
 
 ### 白い熊 mpv拡張

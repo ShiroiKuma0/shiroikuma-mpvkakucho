@@ -110,6 +110,19 @@ class MainActivity : ComponentActivity() {
     }
   }
 
+  // shiroikuma fork: while a video is open in the player — playing, paused or cast to a TV — the
+  // app's icon leads to the player, never to this screen. Leaving the player closes it first, so
+  // coming back from it lands here as before; a player shown as a small picture is left alone.
+  override fun onResume() {
+    super.onResume()
+    if (app.marlboroadvance.mpvex.ui.player.PlayerActivity.isOpenBehind()) {
+      startActivity(
+        android.content.Intent(this, app.marlboroadvance.mpvex.ui.player.PlayerActivity::class.java)
+          .addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP),
+      )
+    }
+  }
+
   override fun onDestroy() {
     try {
       super.onDestroy()

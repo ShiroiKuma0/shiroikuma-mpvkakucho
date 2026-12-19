@@ -280,7 +280,7 @@ private fun NormalTopBar(
         ) {
           Icon(
             Icons.Default.ViewComfy,
-            contentDescription = stringResource(R.string.sort),
+            contentDescription = stringResource(R.string.fork_browser_view_options),
             modifier = Modifier.size(24.dp),
             tint = MaterialTheme.colorScheme.secondary,
           )

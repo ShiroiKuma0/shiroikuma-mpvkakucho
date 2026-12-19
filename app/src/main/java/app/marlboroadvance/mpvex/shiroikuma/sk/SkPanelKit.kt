@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 // The house kit of the player's panels and sheets: a heading with its coloured icon, the small
@@ -81,11 +82,33 @@ fun SkActionPill(label: String?, icon: ImageVector, tint: Color, modifier: Modif
     }
 }
 
-/** A small outlined tag: a language, a codec, a channel layout. Read, never pressed. */
+/**
+ * The text of everything inside a sheet or a panel, scaled by one measure (白い熊, 2026-12-19: the
+ * sheets' fonts were too small). Every sheet and panel passes through here, so their own sizes
+ * stay as written and grow together.
+ */
 @Composable
-fun SkTag(text: String, color: Color, modifier: Modifier = Modifier) {
+fun SkPanelScale(content: @Composable () -> Unit) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val scale = SkUi.size(SkSize.PANEL_TEXT_SCALE) / 100f
+    // Lines stand close: a text that names only its size would otherwise keep the wide line
+    // height of the theme's body style, which reads as double spacing under small type.
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, density.fontScale * scale),
+        androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(lineHeight = 1.2.em),
+        content = content,
+    )
+}
+
+/**
+ * A small outlined tag: a language, a codec, a channel layout. Read, never pressed. The words are
+ * in the panel's text colour and only the frame carries [color]: thin coloured letters on black —
+ * the blues and the red above all — were hard to read (白い熊, 2026-12-19).
+ */
+@Composable
+fun SkTag(text: String, color: Color, modifier: Modifier = Modifier, fontSize: androidx.compose.ui.unit.TextUnit = 13.sp) {
     Text(
-        text, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+        text, color = SkUi.color(SkRole.PANEL_TEXT), fontSize = fontSize, fontWeight = FontWeight.Bold, maxLines = 1,
         modifier = modifier.border(1.25.dp, color, RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
     )
 }
@@ -125,10 +148,10 @@ fun SkChoicePill(
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (sub != null) {
                     Spacer(Modifier.width(6.dp))
-                    Text(sub, color = SkUi.color(SkRole.SWITCH_OFF), fontSize = 12.sp, maxLines = 1)
+                    Text(sub, color = SkUi.color(SkRole.SWITCH_OFF), fontSize = 13.sp, maxLines = 1)
                 }
             }
-            if (description != null) Text(description, color = SkUi.color(SkRole.TEXT_NOTE), fontSize = 12.sp)
+            if (description != null) Text(description, color = SkUi.color(SkRole.TEXT_NOTE), fontSize = 14.sp)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { tags() }
     }

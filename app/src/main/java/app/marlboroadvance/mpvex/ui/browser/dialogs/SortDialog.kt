@@ -5,7 +5,6 @@ import androidx.compose.ui.res.pluralStringResource
 import app.marlboroadvance.mpvex.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import app.marlboroadvance.mpvex.shiroikuma.sk.m3.AlertDialog
 import app.marlboroadvance.mpvex.shiroikuma.sk.m3.FilterChip
@@ -31,13 +29,9 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import app.marlboroadvance.mpvex.shiroikuma.sk.m3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,31 +44,23 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+// 白い熊: sorting lives in the "Sort by" group of the filter head of each list; this dialog keeps
+// only what is about the view — view mode, layout, grid columns and what a row shows.
 @Composable
-fun SortDialog(
+fun ViewOptionsDialog(
   isOpen: Boolean,
   onDismiss: () -> Unit,
   title: String,
-  sortType: String,
-  onSortTypeChange: (String) -> Unit,
-  sortOrderAsc: Boolean,
-  onSortOrderChange: (Boolean) -> Unit,
-  types: List<String>,
-  icons: List<ImageVector>,
-  getLabelForType: (String, Boolean) -> Pair<String, String>,
   modifier: Modifier = Modifier,
   visibilityToggles: List<VisibilityToggle> = emptyList(),
   viewModeSelector: ViewModeSelector? = null,
   layoutModeSelector:  ViewModeSelector? = null,
   folderGridColumnSelector: GridColumnSelector? = null,
   videoGridColumnSelector: GridColumnSelector? = null,
-  showSortOptions: Boolean = true,
   enableViewModeOptions: Boolean = true,
   enableLayoutModeOptions: Boolean = true,
 ) {
   if (!isOpen) return
-
-  val (ascLabel, descLabel) = getLabelForType(sortType, sortOrderAsc)
 
   AlertDialog(
     onDismissRequest = onDismiss,
@@ -94,24 +80,6 @@ fun SortDialog(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
       ) {
-        if (showSortOptions) {
-          SortTypeSelector(
-            sortType = sortType,
-            onSortTypeChange = onSortTypeChange,
-            types = types,
-            icons = icons,
-            modifier = Modifier.fillMaxWidth(),
-          )
-
-          SortOrderSelector(
-            sortOrderAsc = sortOrderAsc,
-            onSortOrderChange = onSortOrderChange,
-            ascLabel = ascLabel,
-            descLabel = descLabel,
-            modifier = Modifier.fillMaxWidth(),
-          )
-        }
-
         if (viewModeSelector != null || layoutModeSelector != null) {
           Row(
             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
@@ -189,127 +157,8 @@ data class GridColumnSelector(
 )
 
 // -----------------------------------------------------------------------------
-// Consolidated internal composable for sort UI (Material You styling)
+// The parts of the view options dialog
 // -----------------------------------------------------------------------------
-
-@Composable
-private fun SortTypeSelector(
-  sortType: String,
-  onSortTypeChange: (String) -> Unit,
-  types: List<String>,
-  icons: List<ImageVector>,
-  modifier: Modifier = Modifier,
-) {
-  Column(
-    modifier = modifier,
-    verticalArrangement = Arrangement.spacedBy(12.dp),
-  ) {
-    Text(
-      text = stringResource(R.string.fork_browser_sort_by),
-      style = MaterialTheme.typography.titleMedium,
-      fontWeight = FontWeight.Medium,
-      color = MaterialTheme.colorScheme.onSurface,
-    )
-
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.SpaceEvenly,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      types.forEachIndexed { index, type ->
-        val selected = sortType == type
-        val shape = RoundedCornerShape(16.dp)
-
-        Column(
-          horizontalAlignment = Alignment.CenterHorizontally,
-          verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          Box(
-            modifier =
-              Modifier
-                .size(56.dp)
-                .clip(shape)
-                .background(
-                  color =
-                    if (selected) {
-                      MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                      MaterialTheme.colorScheme.surfaceContainerHighest
-                    },
-                )
-                .clickable(
-                  onClick = { onSortTypeChange(type) },
-                  interactionSource = remember { MutableInteractionSource() },
-                  indication = ripple(bounded = true),
-                ),
-            contentAlignment = Alignment.Center,
-          ) {
-            Icon(
-              imageVector = icons[index],
-              contentDescription = type,
-              tint =
-                if (selected) {
-                  MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                  MaterialTheme.colorScheme.onSurfaceVariant
-                },
-              modifier = Modifier.size(24.dp),
-            )
-          }
-
-          Text(
-            text = type,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-            color =
-              if (selected) {
-                MaterialTheme.colorScheme.onSurface
-              } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-              },
-          )
-        }
-      }
-    }
-  }
-}
-
-@Composable
-private fun SortOrderSelector(
-  sortOrderAsc: Boolean,
-  onSortOrderChange: (Boolean) -> Unit,
-  ascLabel: String,
-  descLabel: String,
-  modifier: Modifier = Modifier,
-) {
-  val options = listOf(ascLabel, descLabel)
-  val selectedIndex = if (sortOrderAsc) 0 else 1
-
-  SingleChoiceSegmentedButtonRow(
-    modifier = modifier.fillMaxWidth(),
-  ) {
-    options.forEachIndexed { index, label ->
-      SegmentedButton(
-        shape =
-          SegmentedButtonDefaults.itemShape(
-            index = index,
-            count = options.size,
-          ),
-        onClick = { onSortOrderChange(index == 0) },
-        selected = index == selectedIndex,
-        icon = {
-          Icon(
-            if (index == 0) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-          )
-        },
-      ) {
-        Text(label)
-      }
-    }
-  }
-}
 
 @Composable
 private fun ViewModeSelectorComponent(

@@ -491,8 +491,9 @@ private fun FoldButton(open: Boolean, on: Int, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) { Icon(if (open) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown, stringResource(R.string.sk_flt_fold), tint = base) }
         if (on > 0) {
-            Box(Modifier.size(18.dp).clip(CircleShape).background(SkUi.color(SkRole.FILTER_BADGE)), contentAlignment = Alignment.Center) {
-                Text(on.toString(), color = SkUi.color(SkRole.FILTER_BADGE_TEXT), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            val badge = SkUi.size(SkSize.FILTER_BADGE)
+            Box(Modifier.size(badge.dp).clip(CircleShape).background(SkUi.color(SkRole.FILTER_BADGE)), contentAlignment = Alignment.Center) {
+                Text(on.toString(), color = SkUi.color(SkRole.FILTER_BADGE_TEXT), fontSize = (badge * 0.61f).sp, fontWeight = FontWeight.Bold)
             }
         }
     }

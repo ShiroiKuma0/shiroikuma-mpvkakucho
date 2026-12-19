@@ -19,6 +19,12 @@
     <!-- shiroikuma fork: the automation data door's export/import service (contract v2 §4). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- shiroikuma fork: Cast — finding TVs on the local network (multicast), and keeping the phone
+         and its Wi-Fi awake while it serves the video with the screen off. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <uses-feature
@@ -354,6 +360,12 @@
             android:name=".shiroikuma.AutomationProvider"
             android:authorities="${applicationId}.automation"
             android:exported="true" />
+
+        <!-- shiroikuma fork: keeps a cast serving while the screen is off (shiroikuma/cast). -->
+        <service
+            android:name=".shiroikuma.cast.CastService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <service
             android:name=".shiroikuma.AutomationDataService"

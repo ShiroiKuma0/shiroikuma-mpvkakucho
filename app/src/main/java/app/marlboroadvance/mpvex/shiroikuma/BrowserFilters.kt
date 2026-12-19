@@ -1,5 +1,6 @@
 package app.marlboroadvance.mpvex.shiroikuma
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.domain.media.model.VideoFolder
 import app.marlboroadvance.mpvex.preferences.FolderSortType
@@ -25,6 +27,7 @@ import app.marlboroadvance.mpvex.preferences.VideoSortType
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkFilterChip
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkFilterGroup
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkFilterHead
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkFilterSearch
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkShare
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkToken
@@ -34,6 +37,10 @@ import app.marlboroadvance.mpvex.ui.browser.videolist.VideoWithPlaybackInfo
 // The filter heads of the two browser screens that carry the filter look: the video list of one
 // directory (search, share bar of unplayed / started / finished, State and Sort by) and the home
 // screen in its directory view (search and Sort by; directories have no exclusive states).
+// The tree view of the file system has the same two parts under its own key. The lists that
+// can only be narrowed by text — playlists, a playlist's videos, recently played, the network
+// connections and a network directory — carry the search field alone: with nothing to choose
+// there is no filter row and no fold-under.
 
 /** The three exclusive states of a video. Every video is in exactly one. */
 object VideoState {
@@ -182,5 +189,80 @@ fun FolderListFilterHead(
         onClearAll = { onQuery(""); onSort(FolderSortType.Title, SortOrder.Ascending) },
         onOpenUi = { SkUiActivity.open(context) },
         modifier = modifier,
+    )
+}
+
+/**
+ * The head of the tree view of the file system: search (through every directory below) and
+ * Sort by. The sort is the one the directory view uses, so the two views stay in step.
+ */
+@Composable
+fun FileSystemFilterHead(
+    total: Int,
+    shown: Int,
+    query: String,
+    onQuery: (String) -> Unit,
+    hint: String,
+    sortType: FolderSortType,
+    sortOrder: SortOrder,
+    onSort: (FolderSortType, SortOrder) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val base = SkUi.color(SkRole.FILTER_BASE)
+    val sorts: List<Triple<FolderSortType, Int, ImageVector>> = listOf(
+        Triple(FolderSortType.Title, R.string.sk_flt_title, Icons.Rounded.SortByAlpha),
+        Triple(FolderSortType.Date, R.string.sk_flt_date, Icons.Rounded.CalendarMonth),
+        Triple(FolderSortType.Size, R.string.sk_flt_size, Icons.Rounded.DataUsage),
+    )
+    val explainSort = stringResource(R.string.sk_flt_explain_sort)
+    val sortChips = sorts.map { (type, label, icon) ->
+        val on = sortType == type
+        SkFilterChip("sort_${type.name}", stringResource(label) + if (on) arrow(sortOrder) else "", icon, base, on, explainSort) {
+            onSort(type, if (on) (if (sortOrder.isAscending) SortOrder.Descending else SortOrder.Ascending) else SortOrder.Ascending)
+        }
+    }
+    val tokens = buildList {
+        if (sortType != FolderSortType.Title || sortOrder != SortOrder.Ascending) {
+            // A sort chosen in the directory view that this view does not offer still shows as a token.
+            val (_, label, icon) = sorts.firstOrNull { it.first == sortType } ?: Triple(sortType, R.string.sk_flt_count, Icons.Rounded.Numbers)
+            add(SkToken("sort", context.getString(label) + arrow(sortOrder), icon, base) { onSort(FolderSortType.Title, SortOrder.Ascending) })
+        }
+    }
+    SkFilterHead(
+        screen = "files",
+        query = query, onQuery = onQuery,
+        hint = hint,
+        found = shown, total = total,
+        shares = null, chosenShare = null, onChooseShare = {},
+        groups = listOf(SkFilterGroup("sort", stringResource(R.string.sk_flt_sort), Icons.AutoMirrored.Rounded.Sort, base, sortChips)),
+        tokens = tokens,
+        defaultPins = listOf("sort_${FolderSortType.Date.name}", "sort_${FolderSortType.Size.name}"),
+        onClearAll = { onQuery(""); onSort(FolderSortType.Title, SortOrder.Ascending) },
+        onOpenUi = { SkUiActivity.open(context) },
+        modifier = modifier,
+    )
+}
+
+/**
+ * The head of a list that can only be narrowed by text: the search field with its count and
+ * the ✕ that clears it. Nothing is remembered, as there is nothing to pin, order or fold.
+ */
+@Composable
+fun SearchFilterHead(
+    query: String,
+    onQuery: (String) -> Unit,
+    hint: String,
+    shown: Int,
+    total: Int,
+    modifier: Modifier = Modifier,
+) {
+    SkFilterSearch(
+        query = query, onQuery = onQuery,
+        hint = hint,
+        found = shown, total = total,
+        anyOn = query.isNotEmpty(),
+        onClearAll = { onQuery("") },
+        modifier = modifier.padding(horizontal = 12.dp),
     )
 }

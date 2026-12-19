@@ -101,7 +101,7 @@ import app.marlboroadvance.mpvex.ui.browser.cards.VideoCard
 import app.marlboroadvance.mpvex.ui.browser.components.BrowserTopBar
 import app.marlboroadvance.mpvex.ui.browser.dialogs.DeleteConfirmationDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.GridColumnSelector
-import app.marlboroadvance.mpvex.ui.browser.dialogs.SortDialog
+import app.marlboroadvance.mpvex.ui.browser.dialogs.ViewOptionsDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.ViewModeSelector
 import app.marlboroadvance.mpvex.ui.browser.dialogs.VisibilityToggle
 import app.marlboroadvance.mpvex.ui.browser.filesystem.FileSystemDirectoryScreen
@@ -184,7 +184,7 @@ object FolderListScreen : Screen {
     val gridState = rememberLazyGridState()
     val navigationBarHeight = LocalNavigationBarHeight.current
     val isRefreshing = remember { mutableStateOf(false) }
-    val sortDialogOpen = rememberSaveable { mutableStateOf(false) }
+    val viewOptionsOpen = rememberSaveable { mutableStateOf(false) }
     val deleteDialogOpen = rememberSaveable { mutableStateOf(false) }
     val showLinkDialog = remember { mutableStateOf(false) }
 
@@ -334,7 +334,7 @@ object FolderListScreen : Screen {
             totalCount = videoFolders.size,
             onBackClick = null,
             onCancelSelection = { selectionManager.clear() },
-            onSortClick = { sortDialogOpen.value = true },
+            onSortClick = { viewOptionsOpen.value = true },
             onSettingsClick = {
               backstack.add(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
             },
@@ -574,13 +574,10 @@ object FolderListScreen : Screen {
         onPlayLink = { url -> MediaUtils.playFile(url, context, "play_link") },
       )
 
-      FolderSortDialog(
-        isOpen = sortDialogOpen.value,
-        onDismiss = { sortDialogOpen.value = false },
-        sortType = folderSortType,
-        sortOrder = folderSortOrder,
-        onSortTypeChange = { browserPreferences.folderSortType.set(it) },
-        onSortOrderChange = { browserPreferences.folderSortOrder.set(it) },
+      // 白い熊: view options only — sorting is the "Sort by" group of the filter head
+      DirectoryViewOptionsDialog(
+        isOpen = viewOptionsOpen.value,
+        onDismiss = { viewOptionsOpen.value = false },
       )
 
       DeleteConfirmationDialog(
@@ -851,13 +848,9 @@ private fun ListContent(
 }
 
 @Composable
-private fun FolderSortDialog(
+private fun DirectoryViewOptionsDialog(
   isOpen: Boolean,
   onDismiss: () -> Unit,
-  sortType: FolderSortType,
-  sortOrder: SortOrder,
-  onSortTypeChange: (FolderSortType) -> Unit,
-  onSortOrderChange: (SortOrder) -> Unit,
 ) {
   val browserPreferences = koinInject<BrowserPreferences>()
   val appearancePreferences = koinInject<AppearancePreferences>()
@@ -909,48 +902,10 @@ private fun FolderSortDialog(
     )
   } else null
 
-  val isAlbumView = folderViewMode == FolderViewMode.AlbumView
-
-  val forkSortOldest = stringResource(R.string.fork_browser_oldest)
-  val forkSortNewest = stringResource(R.string.fork_browser_newest)
-  val forkSortSmallest = stringResource(R.string.fork_browser_smallest)
-  val forkSortLargest = stringResource(R.string.fork_browser_largest)
-  val forkSortAsc = stringResource(R.string.fork_browser_asc)
-  val forkSortDesc = stringResource(R.string.fork_browser_desc)
-
-  SortDialog(
+  ViewOptionsDialog(
     isOpen = isOpen,
     onDismiss = onDismiss,
-    title = if (isAlbumView) stringResource(R.string.fork_browser_sort_view_options) else stringResource(R.string.fork_browser_view_options),
-    sortType = sortType.displayName,
-    onSortTypeChange = { typeName ->
-      FolderSortType.entries
-        .find { it.displayName == typeName }
-        ?.let(onSortTypeChange)
-    },
-    sortOrderAsc = sortOrder.isAscending,
-    onSortOrderChange = { isAsc ->
-      onSortOrderChange(if (isAsc) SortOrder.Ascending else SortOrder.Descending)
-    },
-    types = listOf(
-      FolderSortType.Title.displayName,
-      FolderSortType.Date.displayName,
-      FolderSortType.Size.displayName,
-    ),
-    icons = listOf(
-      Icons.Filled.Title,
-      Icons.Filled.CalendarToday,
-      Icons.Filled.SwapVert,
-    ),
-    getLabelForType = { type, _ ->
-      when (type) {
-        FolderSortType.Title.displayName -> Pair("A-Z", "Z-A")
-        FolderSortType.Date.displayName -> Pair(forkSortOldest, forkSortNewest)
-        FolderSortType.Size.displayName -> Pair(forkSortSmallest, forkSortLargest)
-        else -> Pair(forkSortAsc, forkSortDesc)
-      }
-    },
-    showSortOptions = isAlbumView,
+    title = stringResource(R.string.fork_browser_view_options),
     viewModeSelector = ViewModeSelector(
       label = stringResource(R.string.fork_browser_view_mode),
       firstOptionLabel = stringResource(R.string.fork_browser_directory),

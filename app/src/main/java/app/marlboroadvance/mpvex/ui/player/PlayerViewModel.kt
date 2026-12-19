@@ -23,6 +23,7 @@ import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.utils.media.ChecksumUtils
 import app.marlboroadvance.mpvex.utils.media.MediaInfoParser
+import app.marlboroadvance.mpvex.shiroikuma.cast.CastSession
 import `is`.xyz.mpv.MPVLib
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -605,6 +606,15 @@ class PlayerViewModel(
     val primarySid = getPrimarySubtitleId()
     val secondarySid = getSecondarySubtitleId()
 
+    // shiroikuma fork: a TV shows one subtitle track at a time, so while a cast runs the choice is
+    // one track or none, and the TV follows it.
+    if (CastSession.active) {
+      MPVLib.setPropertyString("secondary-sid", "no")
+      if (id == primarySid) MPVLib.setPropertyString("sid", "no") else MPVLib.setPropertyInt("sid", id)
+      CastSession.tracksChanged()
+      return
+    }
+
     when {
       id == primarySid -> {
         // User disabled the primary subtitle while a secondary subtitle is active:
@@ -685,6 +695,8 @@ class PlayerViewModel(
   // ==================== Playback Control ====================
 
   fun pauseUnpause() {
+    // shiroikuma fork: while a cast runs, the button is the TV's; the phone's own player stays paused.
+    if (CastSession.active) { CastSession.toggle(); return }
     viewModelScope.launch(Dispatchers.IO) {
       val isPaused = MPVLib.getPropertyBoolean("pause") ?: false
       if (isPaused) {
@@ -700,6 +712,8 @@ class PlayerViewModel(
   }
 
   fun pause() {
+    // shiroikuma fork: the app pauses by itself when it leaves the screen; that must not pause the TV.
+    if (CastSession.active) return
     viewModelScope.launch(Dispatchers.IO) {
       MPVLib.setPropertyBoolean("pause", true)
       withContext(Dispatchers.Main) { host.abandonAudioFocus() }
@@ -707,6 +721,7 @@ class PlayerViewModel(
   }
 
   fun unpause() {
+    if (CastSession.active) return
     viewModelScope.launch(Dispatchers.IO) {
       withContext(Dispatchers.Main) { host.requestAudioFocus() }
       MPVLib.setPropertyBoolean("pause", false)
@@ -784,10 +799,12 @@ class PlayerViewModel(
   // ==================== Seeking ====================
 
   fun seekBy(offset: Int) {
+    if (CastSession.active) { CastSession.seekBy(offset); return }
     coalesceSeek(offset)
   }
 
   fun seekTo(position: Int) {
+    if (CastSession.active) { CastSession.seekTo(position.toDouble()); return }
     viewModelScope.launch(Dispatchers.IO) {
       val maxDuration = MPVLib.getPropertyInt("duration") ?: 0
       var clampedPosition = position.coerceIn(0, maxDuration)

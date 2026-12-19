@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.Audiotrack
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Camera
+import androidx.compose.material.icons.outlined.Cast
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.MoreVert
@@ -59,6 +60,8 @@ enum class PlayerButton(
   AB_LOOP(Icons.Outlined.Autorenew),
   CUSTOM_SKIP(Icons.Outlined.FastForward),
   BACKGROUND_PLAYBACK(Icons.Outlined.Headset),
+  // shiroikuma fork: plays the video on a TV (see shiroikuma/cast).
+  CAST(Icons.Outlined.Cast),
   NONE(Icons.Outlined.Bookmarks),
 }
 
@@ -101,5 +104,6 @@ fun getPlayerButtonLabel(button: PlayerButton): String =
     PlayerButton.AB_LOOP -> stringResource(R.string.fork_button_ab_loop)
     PlayerButton.CUSTOM_SKIP -> stringResource(R.string.fork_button_custom_skip)
     PlayerButton.BACKGROUND_PLAYBACK -> stringResource(R.string.background_playback_title)
+    PlayerButton.CAST -> stringResource(R.string.sk_cast_title)
     PlayerButton.NONE -> stringResource(R.string.pref_gesture_double_tap_none)
   }

@@ -481,9 +481,10 @@ private fun AboutBlock() {
         add(R.string.sk_about_package to context.packageName)
         add(R.string.sk_about_version to info?.versionName.orEmpty())
         if (info != null) add(R.string.sk_about_version_code to (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()).toString())
-        // The fork's version pins the upstream commit it stands on: "<upstream>+<date>.<HH-MM>.g<sha>+<NNN>".
-        val name = info?.versionName.orEmpty()
-        val upstream = name.substringBefore('+')
+        // The version is our own; upstream's version and the upstream commit the fork stands on
+        // ("<date>.<HH-MM>.g<sha>") come from the build.
+        val name = "+" + BuildConfig.UPSTREAM_PIN + "+"
+        val upstream = BuildConfig.UPSTREAM_VERSION
         if (upstream.isNotEmpty()) add(R.string.sk_about_upstream_version to stringResource(R.string.sk_about_upstream_name) + " " + upstream)
         Regex("""\+(\d{4}-\d{2}-\d{2})\.(\d{2})-(\d{2})\.g([0-9a-f]+)\+""").find(name)?.let { m ->
             val (date, hh, mm, sha) = m.destructured

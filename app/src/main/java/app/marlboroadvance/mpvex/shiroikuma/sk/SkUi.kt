@@ -188,6 +188,7 @@ enum class SkSize(val key: String, val group: SkGroup, val default: Int, val min
 
     PANEL_FRAME("panel_frame_width", SkGroup.PANELS, 125, 0, 800, 25, SkUnit.DP_HUNDREDTHS, R.string.sk_size_panel_frame),
     PANEL_RADIUS("panel_radius", SkGroup.PANELS, 28, 0, 40, 1, SkUnit.DP, R.string.sk_size_panel_radius),
+    PANEL_TEXT_SCALE("panel_text_scale", SkGroup.PANELS, 125, 80, 200, 5, SkUnit.PERCENT, R.string.sk_size_panel_text_scale),
 
     FILTER_ON("filter_on_width", SkGroup.FILTERS, 300, 0, 800, 25, SkUnit.DP_HUNDREDTHS, R.string.sk_size_filter_on),
     FILTER_OFF("filter_off_width", SkGroup.FILTERS, 125, 0, 800, 25, SkUnit.DP_HUNDREDTHS, R.string.sk_size_filter_off),
@@ -195,6 +196,7 @@ enum class SkSize(val key: String, val group: SkGroup, val default: Int, val min
     FILTER_BAR("filter_bar_height", SkGroup.FILTERS, 5, 2, 16, 1, SkUnit.DP, R.string.sk_size_filter_bar),
     FILTER_DIM("filter_bar_dim", SkGroup.FILTERS, 38, 0, 100, 2, SkUnit.PERCENT, R.string.sk_size_filter_dim),
     FILTER_RADIUS("filter_panel_radius", SkGroup.FILTERS, 14, 0, 32, 1, SkUnit.DP, R.string.sk_size_filter_radius),
+    FILTER_BADGE("filter_badge_size", SkGroup.FILTERS, 18, 12, 30, 1, SkUnit.DP, R.string.sk_size_filter_badge),
 }
 
 /** The settable fonts. A value is an id of [SkFonts]. */

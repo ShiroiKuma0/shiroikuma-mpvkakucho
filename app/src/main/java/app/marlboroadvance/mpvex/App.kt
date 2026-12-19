@@ -37,6 +37,7 @@ class App : Application() {
     // frame is already the user's black-yellow look rather than the defaults.
     SkUi.init(this)
     app.marlboroadvance.mpvex.shiroikuma.sk.SkFilterStore.init(this)
+    app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.init(this)
     // EMUI forgets the app's own language over a sideloaded update: say it again at every start.
     SkLanguage.reassert(this)
 
@@ -50,6 +51,9 @@ class App : Application() {
         app.marlboroadvance.mpvex.di.domainModule,
       )
     }
+
+    // shiroikuma fork: a stored button layout from before Cast gets the Cast button once.
+    runCatching { org.koin.core.context.GlobalContext.get().get<app.marlboroadvance.mpvex.preferences.AppearancePreferences>().addCastButtonOnce() }
 
     Thread.setDefaultUncaughtExceptionHandler(GlobalExceptionHandler(applicationContext, CrashActivity::class.java))
 

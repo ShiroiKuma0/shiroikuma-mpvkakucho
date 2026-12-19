@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -76,6 +77,15 @@ data class NetworkBrowserScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
 
+    // 白い熊: the filter look — the search text narrows what the directory lists
+    var filterQuery by remember { mutableStateOf("") }
+    val listedFiles = remember(files) {
+      files.filter { it.isDirectory || it.mimeType?.startsWith("video/") == true }
+    }
+    val shownFiles = remember(listedFiles, filterQuery) {
+      listedFiles.filter { app.marlboroadvance.mpvex.shiroikuma.skMatches(it.name, filterQuery) }
+    }
+
     // UI State
     val isRefreshing = remember { mutableStateOf(false) }
 
@@ -90,6 +100,7 @@ data class NetworkBrowserScreen(
 
     Scaffold(
       topBar = {
+        androidx.compose.foundation.layout.Column {
         BrowserTopBar(
           title = connectionName,
           isInSelectionMode = false,
@@ -116,10 +127,33 @@ data class NetworkBrowserScreen(
           onInvertSelection = null,
           onDeselectAll = null,
         )
+        if (listedFiles.isNotEmpty()) {
+          app.marlboroadvance.mpvex.shiroikuma.SearchFilterHead(
+            query = filterQuery,
+            onQuery = { filterQuery = it },
+            hint = stringResource(R.string.sk_flt_search_files),
+            shown = shownFiles.size,
+            total = listedFiles.size,
+            modifier = Modifier.padding(bottom = 4.dp),
+          )
+        }
+        }
       },
     ) { padding ->
+      if (filterQuery.isNotBlank() && shownFiles.isEmpty() && listedFiles.isNotEmpty()) {
+        Box(
+          modifier = Modifier.fillMaxSize().padding(padding),
+          contentAlignment = Alignment.Center,
+        ) {
+          EmptyState(
+            icon = Icons.Filled.Search,
+            title = stringResource(R.string.fork_browser_no_results_found),
+            message = stringResource(R.string.fork_browser_try_different_search),
+          )
+        }
+      } else
       NetworkBrowserContent(
-        files = files,
+        files = if (filterQuery.isBlank()) files else shownFiles,
         connectionId = connectionId,
         connectionName = connectionName,
         isLoading = isLoading && files.isEmpty(),

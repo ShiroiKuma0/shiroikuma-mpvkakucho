@@ -361,6 +361,9 @@ fun GestureHandler(
           var originalMPVVolume = currentMPVVolume
           var originalBrightness = currentBrightness
           var lastVolumeValue = currentVolume
+          // shiroikuma fork: while a cast runs the volume swipe sets the TV's volume.
+          var castStartY = 0f
+          var castStartVolume = 0
           var lastMPVVolumeValue = currentMPVVolume ?: 100
           var lastBrightnessValue = currentBrightness
           val brightnessGestureSens = 0.001f
@@ -454,6 +457,7 @@ fun GestureHandler(
                         if ((brightnessGesture || volumeGesture) && !isLongPressing) {
                           isVerticalGestureActive = true
                           startingY = 0f
+                          castStartY = 0f
                           mpvVolumeStartingY = 0f
                           originalVolume = currentVolume
                           originalMPVVolume = currentMPVVolume
@@ -509,6 +513,13 @@ fun GestureHandler(
                         val amount = currentPosition.y - startPosition.y
 
                         val changeVolume: () -> Unit = {
+                          val cast = app.marlboroadvance.mpvex.shiroikuma.cast.CastSession
+                          if (cast.active) {
+                            // The whole height of the screen is two thirds of the TV's range.
+                            if (castStartY == 0f) { castStartY = currentPosition.y; castStartVolume = cast.volume.coerceAtLeast(0) }
+                            val to = (castStartVolume + (castStartY - currentPosition.y) / size.height * 150f).toInt().coerceIn(0, 100)
+                            if (to != cast.volume) cast.volume(to)
+                          } else {
                           val isIncreasingVolumeBoost: (Float) -> Boolean = {
                             volumeBoostingCap > 0 && currentVolume == viewModel.maxVolume &&
                               (currentMPVVolume ?: 100) - 100 < volumeBoostingCap && amount < 0
@@ -552,6 +563,7 @@ fun GestureHandler(
                               viewModel.changeVolumeTo(newVolume)
                               lastVolumeValue = newVolume
                             }
+                          }
                           }
 
                           viewModel.displayVolumeSlider()

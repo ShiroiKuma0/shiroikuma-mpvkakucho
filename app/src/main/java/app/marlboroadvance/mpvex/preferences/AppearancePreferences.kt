@@ -42,7 +42,7 @@ class AppearancePreferences(
   val topRightControls =
     preferenceStore.getString(
       "top_right_controls",
-      "CURRENT_CHAPTER,DECODER,AUDIO_TRACK,SUBTITLES,MORE_OPTIONS",
+      "CURRENT_CHAPTER,DECODER,CAST,AUDIO_TRACK,SUBTITLES,MORE_OPTIONS",
     )
 
   val bottomRightControls =
@@ -60,6 +60,23 @@ class AppearancePreferences(
   // shiroikuma fork: upstream also had a `portraitBottomControls` preference — a single strip that
   // was the ONLY customisable region in portrait. Portrait now uses the same four regions above, so
   // the separate preference is gone: whatever you configure applies to both orientations.
+
+  /**
+   * shiroikuma fork: a button layout stored before Cast existed gets the Cast button once, left of
+   * the audio button. After that the layout is the user's alone: a button taken off stays off.
+   */
+  private val castButtonAdded = preferenceStore.getBoolean("sk_cast_button_added", false)
+
+  fun addCastButtonOnce() {
+    if (castButtonAdded.get()) return
+    castButtonAdded.set(true)
+    val regions = listOf(topLeftControls, topRightControls, bottomRightControls, bottomLeftControls)
+    if (regions.any { region -> region.get().split(',').any { it.trim() == "CAST" } }) return
+    val list = topRightControls.get().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toMutableList()
+    val at = list.indexOf("AUDIO_TRACK").let { if (it >= 0) it else list.size }
+    list.add(at, "CAST")
+    topRightControls.set(list.joinToString(","))
+  }
 
   fun parseButtons(
     csv: String,

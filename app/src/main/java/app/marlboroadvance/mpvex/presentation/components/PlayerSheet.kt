@@ -180,7 +180,8 @@ fun PlayerSheet(
           enabled = anchoredDraggableState.targetValue == 0,
           onBack = internalOnDismissRequest,
         )
-        content()
+        // shiroikuma fork: the sheet's text in the panels' text scale.
+        if (house) app.marlboroadvance.mpvex.shiroikuma.sk.SkPanelScale(content) else content()
       },
     )
 

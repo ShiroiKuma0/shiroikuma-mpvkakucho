@@ -97,7 +97,7 @@ import app.marlboroadvance.mpvex.ui.browser.dialogs.FolderPickerDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.GridColumnSelector
 import app.marlboroadvance.mpvex.ui.browser.dialogs.LoadingDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.RenameDialog
-import app.marlboroadvance.mpvex.ui.browser.dialogs.SortDialog
+import app.marlboroadvance.mpvex.ui.browser.dialogs.ViewOptionsDialog
 import app.marlboroadvance.mpvex.ui.browser.dialogs.ViewModeSelector
 import app.marlboroadvance.mpvex.ui.browser.dialogs.VisibilityToggle
 import app.marlboroadvance.mpvex.ui.browser.fab.FabScrollHelper
@@ -191,7 +191,7 @@ data class VideoListScreen(
 
     // UI State
     val isRefreshing = remember { mutableStateOf(false) }
-    val sortDialogOpen = rememberSaveable { mutableStateOf(false) }
+    val viewOptionsOpen = rememberSaveable { mutableStateOf(false) }
     val deleteDialogOpen = rememberSaveable { mutableStateOf(false) }
     val renameDialogOpen = rememberSaveable { mutableStateOf(false) }
     val addToPlaylistDialogOpen = rememberSaveable { mutableStateOf(false) }
@@ -295,7 +295,7 @@ data class VideoListScreen(
             }
           },
           onCancelSelection = { selectionManager.clear() },
-          onSortClick = { sortDialogOpen.value = true },
+          onSortClick = { viewOptionsOpen.value = true },
           onSettingsClick = {
             backstack.add(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
           },
@@ -448,14 +448,10 @@ data class VideoListScreen(
         }
       }
 
-      // Sort Dialog
-      VideoSortDialog(
-        isOpen = sortDialogOpen.value,
-        onDismiss = { sortDialogOpen.value = false },
-        sortType = videoSortType,
-        sortOrder = videoSortOrder,
-        onSortTypeChange = { browserPreferences.videoSortType.set(it) },
-        onSortOrderChange = { browserPreferences.videoSortOrder.set(it) },
+      // 白い熊: view options only — sorting is the "Sort by" group of the filter head
+      VideoViewOptionsDialog(
+        isOpen = viewOptionsOpen.value,
+        onDismiss = { viewOptionsOpen.value = false },
         onRefresh = { viewModel.refresh() },
       )
 
@@ -873,13 +869,9 @@ private fun VideoListContent(
   }
 
 @Composable
-private fun VideoSortDialog(
+private fun VideoViewOptionsDialog(
   isOpen: Boolean,
   onDismiss: () -> Unit,
-  sortType: VideoSortType,
-  sortOrder: SortOrder,
-  onSortTypeChange: (VideoSortType) -> Unit,
-  onSortOrderChange: (SortOrder) -> Unit,
   onRefresh: () -> Unit = {},
 ) {
   val browserPreferences = koinInject<BrowserPreferences>()
@@ -931,50 +923,10 @@ private fun VideoSortDialog(
     )
   } else null
 
-  val forkSortShortest = stringResource(R.string.fork_browser_shortest)
-  val forkSortLongest = stringResource(R.string.fork_browser_longest)
-  val forkSortOldest = stringResource(R.string.fork_browser_oldest)
-  val forkSortNewest = stringResource(R.string.fork_browser_newest)
-  val forkSortSmallest = stringResource(R.string.fork_browser_smallest)
-  val forkSortBiggest = stringResource(R.string.fork_browser_biggest)
-  val forkSortAsc = stringResource(R.string.fork_browser_asc)
-  val forkSortDesc = stringResource(R.string.fork_browser_desc)
-
-  SortDialog(
+  ViewOptionsDialog(
     isOpen = isOpen,
     onDismiss = onDismiss,
-    title = stringResource(R.string.fork_browser_sort_view_options),
-    sortType = sortType.displayName,
-    onSortTypeChange = { typeName ->
-      VideoSortType.entries.find { it.displayName == typeName }?.let(onSortTypeChange)
-    },
-    sortOrderAsc = sortOrder.isAscending,
-    onSortOrderChange = { isAsc ->
-      onSortOrderChange(if (isAsc) SortOrder.Ascending else SortOrder.Descending)
-    },
-    types =
-      listOf(
-        VideoSortType.Title.displayName,
-        VideoSortType.Duration.displayName,
-        VideoSortType.Date.displayName,
-        VideoSortType.Size.displayName,
-      ),
-    icons =
-      listOf(
-        Icons.Filled.Title,
-        Icons.Filled.AccessTime,
-        Icons.Filled.CalendarToday,
-        Icons.Filled.SwapVert,
-      ),
-    getLabelForType = { type, _ ->
-      when (type) {
-        VideoSortType.Title.displayName -> Pair("A-Z", "Z-A")
-        VideoSortType.Duration.displayName -> Pair(forkSortShortest, forkSortLongest)
-        VideoSortType.Date.displayName -> Pair(forkSortOldest, forkSortNewest)
-        VideoSortType.Size.displayName -> Pair(forkSortSmallest, forkSortBiggest)
-        else -> Pair(forkSortAsc, forkSortDesc)
-      }
-    },
+    title = stringResource(R.string.fork_browser_view_options),
     viewModeSelector = ViewModeSelector(
       label = stringResource(R.string.fork_browser_view_mode),
       firstOptionLabel = stringResource(R.string.fork_browser_directory),

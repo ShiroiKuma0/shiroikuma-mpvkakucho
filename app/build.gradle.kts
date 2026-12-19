@@ -19,9 +19,14 @@ plugins {
 // Only the applicationId differs, which is what makes this installable side-by-side with stock mpvEx.
 val packageName = "shiroikuma.mpvkakucho"
 
-// shiroikuma fork: our build counter, raised by the buildApk task and restarted at 0 on every new
-// upstream base (a new pinned commit). Applied to upstream's own versionName below the
-// defaultConfig block, so upstream's two literals stay byte-identical and never conflict on rebase.
+// shiroikuma fork: OUR OWN version numbering (白い熊, 2026-12-19). The version is ours alone:
+//   versionName = "<APP_VERSION>+<BUILD_NUMBER, 3 digits>"   e.g. 2.0.0+000
+// APP_VERSION (gradle.properties) is raised only on a step 白い熊 confirmed; BUILD_NUMBER is the
+// counter, raised by the buildApk task and back at 0 whenever APP_VERSION rises. Upstream's two
+// literals in defaultConfig stay byte-identical to upstream and no longer make our version; they
+// and the upstream base appear only in the "About this app" block (BuildConfig.UPSTREAM_*).
+val shiroikumaAppVersion = providers.gradleProperty("APP_VERSION").orNull
+  ?: throw GradleException("APP_VERSION is missing from gradle.properties")
 val shiroikumaBuild = (providers.gradleProperty("BUILD_NUMBER").orNull ?: "0").toInt()
 
 // shiroikuma fork: the version code is a plain number of our own, one higher with every build,
@@ -46,10 +51,9 @@ fun gitOutput(vararg command: String): String = try {
   ""
 }
 
-// shiroikuma fork: the upstream-base pin. `custom` is rebased onto the tip of upstream's branch, so
-// upstream's versionName alone does not say which upstream commit a build contains. The pin is the
-// merge-base of HEAD and master (the upstream mirror) — the upstream commit our patches sit on,
-// not our own HEAD and not master's tip.
+// shiroikuma fork: the upstream base. `custom` is rebased onto the tip of upstream's branch; the
+// base is the merge-base of HEAD and master (the upstream mirror) — the upstream commit our patches
+// sit on. It is no longer part of the version; the "About this app" block shows it.
 val upstreamBaseSha = gitOutput("git", "merge-base", "HEAD", "master").take(8)
 
 // That commit's committer time in UTC (the raw epoch formatted), never the build time: every build
@@ -139,9 +143,10 @@ android {
     }
   }
 
-  // shiroikuma fork versioning. Upstream's versionCode/versionName literals above are left exactly
-  // as upstream writes them; the name is read back here, so an upstream bump flows through untouched:
-  //   versionName = "<upstream>+<base date>.<HH-MM>.g<base sha, 8>+<BUILD_NUMBER zero-padded to 3>"
+  // shiroikuma fork versioning (own numbering — see the top of this file). Upstream's
+  // versionCode/versionName literals above are left exactly as upstream writes them; upstream's
+  // name is read back here only to be shown in the "About this app" block:
+  //   versionName = "<APP_VERSION>+<BUILD_NUMBER zero-padded to 3>"
   //   versionCode = FORK_VERSION_CODE (gradle.properties)
   //
   // The counter is zero-padded to three digits in the versionName (and therefore in the APK
@@ -149,8 +154,9 @@ android {
   // are listed — `~/tmp`, `/sdcard/tmp`, and the releases page — instead of putting +10 before +9.
   // The padding is presentational only: BUILD_NUMBER stays a plain int in gradle.properties.
   val upstreamVersionName = defaultConfig.versionName!!
-  val forkVersionName =
-    "$upstreamVersionName$upstreamPin+${shiroikumaBuild.toString().padStart(3, '0')}"
+  val forkVersionName = "$shiroikumaAppVersion+${shiroikumaBuild.toString().padStart(3, '0')}"
+  defaultConfig.buildConfigField("String", "UPSTREAM_VERSION", "\"$upstreamVersionName\"")
+  defaultConfig.buildConfigField("String", "UPSTREAM_PIN", "\"${upstreamPin.removePrefix("+")}\"")
   val forkVersionCode = shiroikumaVersionCode
   defaultConfig.versionCode = forkVersionCode
   defaultConfig.versionName = forkVersionName

@@ -168,14 +168,21 @@ fun PlayerControls(
   val showSystemStatusBar by playerPreferences.showSystemStatusBar.collectAsState()
   val showSystemNavigationBar by playerPreferences.showSystemNavigationBar.collectAsState()
   val interactionSource = remember { MutableInteractionSource() }
-  val controlsShown by viewModel.controlsShown.collectAsState()
+  // shiroikuma fork: while a cast runs the phone is the TV's remote, so the controls never hide.
+  val controlsShownNow by viewModel.controlsShown.collectAsState()
+  val controlsShown = controlsShownNow || app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.active
   val areControlsLocked by viewModel.areControlsLocked.collectAsState()
-  val seekBarShown by viewModel.seekBarShown.collectAsState()
+  val seekBarShownNow by viewModel.seekBarShown.collectAsState()
+  val seekBarShown = seekBarShownNow || app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.active
   val pausedForCache by MPVLib.propBoolean["paused-for-cache"].collectAsState()
-  val paused by MPVLib.propBoolean["pause"].collectAsState()
+  // shiroikuma fork: while a cast runs, the controls show the TV's state and place, not the phone's.
+  val casting = app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.active
+  val mpvPaused by MPVLib.propBoolean["pause"].collectAsState()
+  val paused: Boolean? = if (casting) app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.paused else mpvPaused
   val duration by MPVLib.propInt["duration"].collectAsState()
   val position by MPVLib.propInt["time-pos"].collectAsState()
-  val precisePosition by viewModel.precisePosition.collectAsState()
+  val mpvPrecisePosition by viewModel.precisePosition.collectAsState()
+  val precisePosition = if (casting) app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.position.toFloat() else mpvPrecisePosition
   val preciseDuration by viewModel.preciseDuration.collectAsState()
   val playbackSpeed by MPVLib.propFloat["speed"].collectAsState()
   val doubleTapSeekAmount by viewModel.doubleTapSeekAmount.collectAsState()
@@ -423,7 +430,14 @@ fun PlayerControls(
           val showBoost = boostCap > 0 || currentBoost > 0
           val effBoostCap = maxOf(boostCap, currentBoost)
           
-          VolumeSlider(
+          // shiroikuma fork: while a cast runs the slider shows the TV's volume, 0–100.
+          if (casting) VolumeSlider(
+            app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.volume.coerceAtLeast(0),
+            mpvVolume = 100,
+            range = 0..100,
+            boostRange = null,
+            displayAsPercentage = true,
+          ) else VolumeSlider(
             volume,
             mpvVolume = mpvVolume ?: 100,
             range = 0..viewModel.maxVolume,
@@ -1186,11 +1200,14 @@ fun PlayerControls(
       audioTracks = audioTracks.toImmutableList(),
       onAddAudio = viewModel::addAudio,
       onSelectAudio = {
+        // shiroikuma fork: while a cast runs, a track is only chosen, never switched off, and the TV follows.
+        val casting = app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.active
         if (MPVLib.getPropertyInt("aid") == it.id) {
-          MPVLib.setPropertyBoolean("aid", false)
+          if (!casting) MPVLib.setPropertyBoolean("aid", false)
         } else {
           MPVLib.setPropertyInt("aid", it.id)
         }
+        if (casting) app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.tracksChanged()
       },
       // shiroikuma fork: mpv reports `chapter` as -1 before the first chapter starts, and upstream's
       // sheet bails out entirely when this resolves to null — so the Chapters sheet silently opened

@@ -36,22 +36,21 @@ Sync, commit and release are the global skills “up”, “c” and “p”, wi
   bump needs network to fetch it.
 - **Toolchain:** Gradle 9.6.0, AGP 9.4, Kotlin 2.3.20, JVM target 17, compileSdk 37, targetSdk 36,
   minSdk 26 (android-37 platforms are installed in `~/android-sdk`). Room + KSP, Koin DI, Compose Navigation3.
-- **Upstream tracking: `git`** — `custom` is rebased onto the tip of `upstream/master`, so the fork
-  versionName pins the upstream base:
-  `<upstream>+<base date>.<HH-MM>.g<sha>+<BUILD_NUMBER, 3 digits>`
-  (`1.3.1+2026-09-25.12-07.g2afbe2fd+000`). See the global **`git-versioning`** skill.
-- **Versioning:** upstream's `versionCode`/`versionName` literals in `app/build.gradle.kts` are left
-  **byte-identical to upstream**; the name is read back by the fork block further down, so an
-  upstream bump flows through with no hand-editing and no conflict on those lines. The pin is the
-  merge-base of `HEAD` and `master`, its time the committer time in UTC. `BUILD_NUMBER`
-  (`gradle.properties`) is the counter at the end of the name — raised by every build, starting
-  again at `+000` on every new pin. **The `versionCode` is `FORK_VERSION_CODE`** (`gradle.properties`):
-  a plain number, one higher with every build, never reset and computed from nothing.
-  **The counter is zero-padded to three digits in the `versionName`**, and therefore in the APK
-  filename and in the release tag that copies it, so builds sort in build order in every listing.
-  The padding is **presentational only**: `BUILD_NUMBER` stays a plain int in `gradle.properties`.
-  Older releases (`1.2.9+4`, `1.2.9+5`, `1.2.9+8`, `1.3.1+001`) keep their tags — **never retag
-  what is published**.
+- **Own version numbering** (白い熊, 2026-12-19; upstream is dormant): the version is ours alone,
+  `<APP_VERSION>+<BUILD_NUMBER, 3 digits>` (`2.0.0+000`). The global **`own-versioning`** skill
+  applies: **before every build the version step is proposed and 白い熊 confirms it — no build
+  without that.** `APP_VERSION` (`gradle.properties`) is raised only on a confirmed step, and
+  `BUILD_NUMBER` goes back to 0 with it; otherwise every build raises `BUILD_NUMBER`.
+  **The `versionCode` is `FORK_VERSION_CODE`**: a plain number, one higher with every build, never
+  reset. The counter is zero-padded to three digits in the name only; it stays a plain int in
+  `gradle.properties`.
+- **Upstream's `versionCode`/`versionName` literals in `app/build.gradle.kts` stay byte-identical
+  to upstream** and no longer make our version. Upstream's version and the base commit (merge-base
+  of `HEAD` and `master`) reach the app as `BuildConfig.UPSTREAM_VERSION` / `UPSTREAM_PIN` and are
+  shown only in the “About this app” block and the changelog. A sync with upstream (“up”) stays
+  possible when 白い熊 asks; it changes neither our version nor the counter.
+- Published tags keep their old forms (`1.2.9+4`, `1.2.9+5`, `1.2.9+8`, `1.3.1+001`, and the pinned
+  `1.3.1+2026-09-25.12-07.g2afbe2fd+001` / `+007`) — **never retag what is published**.
 - **Single-ABI arm64-v8a.** Upstream enables ABI **splits** (4 ABIs + universal APK) plus an
   `androidComponents` block that multiplies each output's versionCode by 10 and adds a per-ABI
   digit. The fork **disables splits and deletes that block**, so exactly one APK is produced and the
@@ -105,12 +104,11 @@ release tag is the `versionName` verbatim (no `v` prefix) and is what the update
 so the two must stay in step. `UpdateFeature.isNewerVersion` is **ours**: upstream split on `.`
 alone, so `"1.2.9+1"` yielded `"9+1"` → `0` and every fork build compared equal to every other.
 
-It compares three things in order: upstream's version component-wise, then the pin's timestamp
-(`yyyy-MM-dd.HH-mm`, fixed width, so a string comparison is correct; no pin counts as oldest), then
-the counter. **The counter is compared as a number** (`toIntOrNull()`), so `"009"` is `9` and a
-padded tag compares correctly against the unpadded ones already published. The counter starts again
-at `+000` on every new pin, which is why the timestamp must be compared before it — if this parser
-is ever rewritten, keep that order and keep the counter numeric.
+It reads all three published forms — own (`2.0.0+000`), pinned
+(`1.3.1+2026-09-25.12-07.g2afbe2fd+007`) and unpinned (`1.3.1+001`) — and compares the leading
+version component-wise, then the pin's timestamp (none counts as oldest), then the counter **as a
+number** (`toIntOrNull()`, so `"009"` is `9`). Every own version stands above every older one through
+its first number; if this parser is ever rewritten, keep that order and keep the counter numeric.
 
 ## The black-yellow theme (a standing fork requirement)
 
@@ -196,6 +194,47 @@ would let any app on the phone wipe every watch position and playlist. `describe
 keep saying that **video files are not included** — this app's data is state, not media, and 応用管理
 sizes the backup from that list.
 
+## Cast (`shiroikuma/cast/`)
+
+**One video on one TV, started from the player's Cast button** (`PlayerButton.CAST`, default in the
+top-right row left of the audio button; a layout stored before Cast gets it once —
+`AppearancePreferences.addCastButtonOnce`). No Google library, no playlists, no external subtitle
+files. Everything below was proven against 白い熊's TCL Google TV from the PC before it was written.
+
+| File | Role |
+| --- | --- |
+| `Mkv.kt` | Finds the Matroska track entries and the offsets of their marks; reads text subtitle tracks out of the clusters as WebVTT |
+| `CastServer.kt` | NanoHTTPD on the LAN: byte ranges of the file, with a few bytes overwritten on the way out; a random token in every path |
+| `Dlna.kt` | The TV's own player: SSDP discovery, SOAP control |
+| `Chromecast.kt` | Cast v2 by hand: NSD discovery, TLS to port 8009, protobuf frames, the Default Media Receiver |
+| `CastSession.kt` | The one cast: state for the interface, the worker, the poll, the phone's player kept paused at the TV's place |
+| `CastService.kt` | Foreground service: keeps serving with the screen off |
+| `CastInfo.kt` | What the phone shows in place of the video: a black cover under the controls, and over them the TV’s position in large digits and a card (TV, state, audio, subtitles) whose rows open their sheets |
+| `CastSheet.kt` | The Cast menu: TVs found (own player first, Chromecast under a divider, each group with an “i” note), and the remote |
+
+Rules that the tests taught — do not undo them:
+
+- **The TV ignores subtitle files handed over by DLNA.** Tracks are chosen by **rewriting marks
+  while serving** (`Mkv.marks`): a track to hide gets a codec name of the same length that no
+  player knows, the chosen one gets `FlagDefault`. The file on disk is never touched. MKV only.
+- **DLNA: stop first, set the new address, and seek only once the TV reports the new video
+  PLAYING with a position of at least 1 s.** An earlier seek hangs the TV. The TV may first ask on
+  its screen whether the phone may connect, and waits — so the load waits up to two minutes.
+- **DLNA discovery every time**: the renderer's port changes between its restarts; a device is
+  known by its UDN.
+- **Chromecast** gets the subtitles as WebVTT files in the app's subtitle look and switches them
+  without a reload (`EDIT_TRACKS_INFO`); an audio change reloads. **It drops what it cannot play
+  without a word** (six-channel AAC on 白い熊's TV), so a load is watched for a few seconds and the
+  app says so.
+- **While a cast runs the phone shows no picture and no subtitles, and the controls never hide**
+  (白い熊, 2026-12-19). The phone's own player is left alone — no following seek — and is moved to
+  the TV's place once, at the end. The info keeps clear of the centred play button, the top row
+  and the seek bar; where the screen is short its card takes one line per row.
+- While a cast runs, the player's play/pause, seek bar, subtitle and audio sheets act on the TV
+  (`PlayerViewModel` routes them; `pause()`/`unpause()` are ignored so that leaving the screen does
+  not pause the TV). One subtitle track or none. Leaving the player stops the cast; the saved
+  position is the TV's.
+
 ## Portrait parity (a standing fork requirement)
 
 **白い熊's phone is wide, and portrait must not be a cut-down mode.** Upstream treated portrait as a
@@ -237,10 +276,12 @@ preference upstream (`PlayerOrientation`), so nothing there needed unlocking.
 ## Current status
 
 Base: upstream `2afbe2fd` (tag `v1.3.1`). Released builds: `1.2.9+4`, `1.2.9+5`, `1.2.9+8`,
-`1.3.1+001`; from the next one on, versions carry the pin. The whole fork layer described above is
-in place: identity, versioning, signing, single-ABI build, black-yellow icon and theme, de-branding,
-portrait parity, the 白い熊 mpv拡張 UI page with one-ZIP export/import, and automation contract v2
-with the data door.
+`1.3.1+001`, `1.3.1+2026-09-25.12-07.g2afbe2fd+001` and `+007`; from `2.0.0+000` on the version is
+our own. The whole fork layer described above is in place: identity, own versioning, signing,
+single-ABI build, black-yellow icon and theme, de-branding, portrait parity, the 白い熊 mpv拡張 UI
+page with one-ZIP export/import, automation contract v2 with the data door, Cast, and the filter
+look on every list that is narrowed (video list, directory list, file-system browser, playlists,
+recently played, network lists).
 
 Upstream 1.3.1 changed the local watch-position key to file name + full-path hash, so positions
 saved before `1.3.1+001` — including those in older export ZIPs — no longer match.

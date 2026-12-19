@@ -164,6 +164,10 @@ fun PlayerSheets(
       )
     }
 
+    Sheets.Cast -> {
+      app.marlboroadvance.mpvex.shiroikuma.cast.CastSheet(onDismissRequest)
+    }
+
     Sheets.Decoders -> {
       DecodersSheet(
         selectedDecoder = decoder,
