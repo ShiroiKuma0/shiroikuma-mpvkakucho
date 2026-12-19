@@ -7,13 +7,13 @@
 **An mpv-powered video player for Android — black, yellow, and yours to shape.**
 
 A fork of [mpvEx](https://github.com/marlboro-advance/mpvEx) with **major additions**: a full
-black-yellow UI customization page, a subtitle look per language, filters in the browser, a full
+black-yellow UI customization page, casting to a TV, a subtitle look per language, filters in the browser, a full
 Japanese translation, portrait laid out exactly like landscape, one-ZIP export/import of everything
 settable, headless backup automation that survives a wiped phone, and restored chapter markers.
 
 Installs **side-by-side** with mpvEx (app id `shiroikuma.mpvkakucho`).
 
-**📥 Latest release: [`1.3.1+2026-09-25.12-07.g2afbe2fd+007`](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases)
+**📥 Latest release: [`2.0.0+005`](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases)
 
 </div>
 
@@ -49,10 +49,22 @@ tracks on screen, each keeps **its own look** — mpv draws one, the app draws t
 
 ---
 
+## 📺 Cast to a TV
+
+One button in the player sends the video to a TV on the Wi-Fi — to the TV’s own player (UPnP/DLNA)
+or through Chromecast, both written by hand, with no Google library. The audio and subtitle buttons
+choose the tracks on the TV, and the file on the phone is never changed. While the cast runs the
+phone is the remote: the TV’s position in large digits, a card of what is playing, the seek bar,
+and the volume swipe for the TV’s volume. The place reached on the TV is saved as the video’s
+position.
+
+---
+
 ## 🔎 Filters in the browser
 
-A search field and chips under the top bar: unplayed, started, finished, and every sort order. Pin
-the ones you use, drag them into your order, and fold the rest away.
+A search field with its count on every list — videos, directories, the file-system browser,
+playlists, recently played and the network lists — and chips for unplayed, started, finished and
+every sort order. Pin the ones you use, drag them into your order, and fold the rest away.
 
 ---
 
@@ -149,7 +161,6 @@ export ANDROID_HOME="$HOME/android-sdk"
 
 Release signing reads a gitignored `keystore.properties` at the repo root
 (`keystore.properties_sample` documents the keys); without it the release APK simply comes out
-unsigned. Single-ABI **arm64-v8a**; the version name pins the upstream commit the fork sits on
-(`1.3.1+2026-09-25.12-07.g2afbe2fd+001`: upstream’s version, the base commit’s date, time and sha, our build
-counter), and the `versionCode` is a plain number that rises by one with every build. The mpv/FFmpeg core is
+unsigned. Single-ABI **arm64-v8a**; the version is the fork’s own (`2.0.0+005`: three numbers and
+our build counter; upstream’s version and base commit are shown in “About this app”), and the `versionCode` is a plain number that rises by one with every build. The mpv/FFmpeg core is
 upstream's `io.github.marlboro-advance:mpv-android` from Maven Central — no NDK toolchain needed.

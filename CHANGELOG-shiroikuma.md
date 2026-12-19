@@ -4,9 +4,11 @@ Changes this fork makes on top of stock [mpvEx](https://github.com/marlboro-adva
 on top. Each release has our own changes under “白い熊 mpv拡張” and upstream’s notes for what that
 release newly contains under “Upstream mpvEx”.
 
-## Unreleased
+## 2.0.0+005 — 2026-12-19
 
 ### 白い熊 mpv拡張
+
+Builds `+000` to `+004` were not released by themselves; this release contains all of them.
 
 - **Cast: a video plays on a TV.** A Cast button in the player (top right, left of the audio
   button; movable in the layout editor) lists the TVs found on the Wi-Fi and remembers the last
@@ -31,20 +33,27 @@ release newly contains under “Upstream mpvEx”.
   on a row opens its sheet. The controls stay on screen for as long as the cast runs.
 - **The volume swipe sets the TV’s volume while casting**, and the volume slider shows it, 0–100.
 - **The text of every sheet and panel is a quarter larger**, and its size is a setting on the UI
-  page, section “Panels” (“Text size in sheets and panels”, 80–200 %).
+  page, section “Panels” (“Text size in sheets and panels”, 80–200 %). Lines stand close: the line
+  height follows the text size instead of the theme’s wide fixed one. The Cast menu’s notes and the
+  description line under a choice are larger by themselves.
 - **The casting info shows the tracks as the track sheets do** — language tag, name, codec and
   channel tags — in larger type.
 - **The app’s icon leads back to the player** while a video is open in it — playing, paused or
   cast — instead of to the list.
 - **Tags and the Cast menu’s warning read better**: the words are in the text colour, larger, and
   the colour is in the frame — and, for the warning, in its sign.
-- **Our own version numbering.** The version is now `2.0.0+000`: three numbers of ours and the
-  build counter. Upstream’s version and the upstream commit the fork stands on are shown in “About
+- **Our own version numbering.** The version is now `2.0.0+005`: three numbers of ours and the
+  build counter, because upstream is dormant. It stands above every earlier release in the in-app
+  updater. Upstream’s version and the upstream commit the fork stands on are shown in “About
   this app” on the UI page.
 - **The filter look on every list that is narrowed.** The file-system browser, the playlists, a
   playlist’s videos, the recently played list and the network lists have the always-visible search
   field with its count; the file-system browser also has “Sort by” in the fold-under. The sort
   parts of the old dialogs are gone; what remains there is “View Options”.
+
+### Upstream mpvEx 1.3.1
+
+Unchanged — the base is still `2afbe2fd` (tag `v1.3.1`).
 
 ## 1.3.1+2026-09-25.12-07.g2afbe2fd+007 — 2026-12-19
 
