@@ -7,13 +7,13 @@
 **An mpv-powered video player for Android — black, yellow, and yours to shape.**
 
 A fork of [mpvEx](https://github.com/marlboro-advance/mpvEx) with **major additions**: a full
-black-yellow UI customization page, portrait laid out exactly like landscape, one-ZIP
-export/import of everything settable, headless backup automation that survives a wiped phone, and
-restored chapter markers.
+black-yellow UI customization page, a subtitle look per language, filters in the browser, a full
+Japanese translation, portrait laid out exactly like landscape, one-ZIP export/import of everything
+settable, headless backup automation that survives a wiped phone, and restored chapter markers.
 
 Installs **side-by-side** with mpvEx (app id `shiroikuma.mpvkakucho`).
 
-**📥 Latest release: [`1.3.1+2026-09-25.12-07.g2afbe2fd+001`](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases)
+**📥 Latest release: [`1.3.1+2026-09-25.12-07.g2afbe2fd+007`](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases)
 
 </div>
 
@@ -38,6 +38,21 @@ Reach it from Settings, or **long-press the settings cog** on any browser screen
 Import any `.ttf`/`.otf` into the app, then pick it for the whole UI — with weight and text scale on
 their own sliders. The font picker renders **every option in its own glyphs**, so you choose by
 looking at the typeface, not at its filename.
+
+---
+
+## 💬 A subtitle look per language
+
+Give Japanese its own font, size and colours and leave the rest as they are: one switch in the
+subtitle settings panel, and the player changes the look as the subtitle track changes. With two
+tracks on screen, each keeps **its own look** — mpv draws one, the app draws the other.
+
+---
+
+## 🔎 Filters in the browser
+
+A search field and chips under the top bar: unplayed, started, finished, and every sort order. Pin
+the ones you use, drag them into your order, and fold the rest away.
 
 ---
 

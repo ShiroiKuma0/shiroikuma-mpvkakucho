@@ -6,6 +6,68 @@ release newly contains under “Upstream mpvEx”.
 
 ## Unreleased
 
+## 1.3.1+2026-09-25.12-07.g2afbe2fd+007 — 2026-12-19
+
+### 白い熊 mpv拡張
+
+Builds `+002` to `+007` were not released by themselves; this release contains all of them.
+
+- **The black-yellow look is applied in full.** Every colour and every size the app draws is a
+  role of one table, settable on the 白い熊 mpv拡張 UI page with a live preview. Material’s own
+  widgets are replaced by house ones on every screen: buttons are outlined pills (thick frame and
+  bold text for the main action, thin for the others), switches are outlined with a dot, and
+  dialogs, menus, chips, checkboxes, radio buttons and sliders follow the same look. Icons carry a
+  colour by meaning.
+- **The UI page is rebuilt**: sections for language, foundation, buttons, text, switches, dialogs,
+  lists, menus, filters, bars, player, panels, toasts, section icons, export/import and
+  maintenance; a search field over all rows; a chip index that jumps to a section and can be
+  reordered by dragging.
+- **The UI page opens over the player** by holding the player’s ⋮, and from the browser by holding
+  the menu button at the top right.
+- **Dialogs take the whole screen when they hold a lot**, such as the font chooser.
+- **A complete Japanese translation** of the app, upstream’s strings included, and a language
+  chooser on the UI page.
+- **Filters under the top bar of the video list and the directory list**: a search field, chips for
+  unplayed, started and finished videos, and sort chips. Chips can be pinned to the bar, reordered
+  by dragging, and the rest folds away under a button with a count. Their colours and sizes are
+  settable in the section “Filters”; “Reset filter order” is under Maintenance.
+- **Every player panel and sheet is redrawn**:
+  - Subtitle tracks: pills for Add, Look and Delay, a heading with the count, a switch row per
+    track with its language tag, 主 and 副 tags for the primary and secondary track, and a red ×
+    to remove an external file.
+  - Audio tracks: a pill per track with language, codec and channel tags; the channel mode as
+    chips.
+  - Decoder: a pill per decoder with the mpv value and one line saying what it does.
+  - Subtitle settings: round toggles for bold, italic and alignment, label and value on one line
+    over a thin slider, red, green and blue drawn in their own colours, swatches on the colour
+    pills.
+  - Playback speed, aspect ratio, zoom, chapters, the ⋮ menu and its sleep-timer dialog, frame
+    navigation, playlist, video filters, deband, and subtitle and audio delay, in the same look.
+  - Every slider in the app is thin, with a round outlined thumb.
+- **Subtitle fonts**: the subtitle panel offers standard forms (sans serif, serif, monospace,
+  handwriting, gothic, mincho) and any font file imported on the UI page, each shown in its own
+  face.
+- **A subtitle look per language.** A switch at the top of the subtitle settings panel gives the
+  language of the subtitles on screen a look of its own: font, size, bold, italic, alignment,
+  outline, shadow, colours, scale and position. The player switches the look as the subtitle track
+  changes, and the looks are part of the export ZIP.
+- **Two subtitle tracks, two looks.** mpv draws the primary and the secondary track in one style.
+  When the two tracks have different looks, mpv draws one and the app draws the other from its
+  text. With two tracks on screen, two chips in the panel choose whose look is edited. The track
+  drawn by the app is plain text (styling inside an ASS file is not kept for it), the secondary
+  track stays at the top, and picture subtitles are left to mpv.
+- **A tap on the video** can pause and resume as well as show the controls; both are switches in
+  the section “Player”. In the lowest part of the screen — 20 % by default, settable from 0 to
+  50 % — a tap only shows or hides the controls and never pauses.
+- **With “Autoplay next video” off, the player no longer closes at the end**: the video stops on
+  its last frame. “Close after the end of playback” applies only while autoplay is on.
+- **Back in a player opened from another app returns to that app**, not to this app’s directory
+  browser.
+
+### Upstream mpvEx 1.3.1
+
+Unchanged — the base is still `2afbe2fd` (tag `v1.3.1`).
+
 ## 1.3.1+2026-09-25.12-07.g2afbe2fd+001 — 2026-12-13
 
 ### 白い熊 mpv拡張
