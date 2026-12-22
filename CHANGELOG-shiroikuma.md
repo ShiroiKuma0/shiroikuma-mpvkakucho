@@ -4,6 +4,45 @@ Changes this fork makes on top of stock [mpvEx](https://github.com/marlboro-adva
 on top. Each release has our own changes under “白い熊 mpv拡張” and upstream’s notes for what that
 release newly contains under “Upstream mpvEx”.
 
+## 3.0.0+000 — 2026-12-22
+
+### 白い熊 mpv拡張
+
+- **A file without a picture has an interface of its own.** For sound alone — no video track; a
+  cover does not count — the controls stay on the screen, the player no longer closes at the end
+  of the file (play starts it again from the beginning), the scrubber is twice as thick, and the
+  play button stands over the seek bar instead of in the middle. In a playlist the next file
+  still follows; only the close after the last one is gone.
+- **A transcription panel where the picture would be.** “Transcribe” has 白い熊 kxkb turn the
+  recording into text (16 kHz mono WAV); the progress is shown on the pill. A file transcribed
+  before comes back with the corrections made so far. Part of the project 音声覚書, in which
+  白い熊 自由作業盤 records a voice memo and files it in Emacs.
+- **The text is shown as words.** Each word is an outlined chip: a doubtful one has a dashed dim
+  frame, a corrected one is underlined, the one being played has the thick frame and scrolls
+  into view. A tap plays from the word.
+- **“Stop at word” and “Replay”.** With the first, playback halts at the end of the tapped word;
+  with the second, the word loops until it is tapped again. The two switch each other off.
+  “Replay piece” plays the piece under the playhead from its exact start to its exact end.
+- **Correction, word by word.** A long press opens a word: kxkb’s alternatives as pills, a field
+  for anything else, and replace, right as it is, split in two, join with the next, insert
+  before, insert after and delete. Every correction goes to kxkb at once and teaches it; kxkb
+  owns the text, and its answer replaces what is shown. The field names its word to kxkb
+  (`privateImeOptions`), so that kxkb can offer the alternatives on its candidate bar. The
+  correction stands above the words, and beside them on the three-panel screen, so the keyboard
+  never covers it.
+- **“Save”** accepts the remaining words in kxkb. When the player was started with the extra
+  `shiroikuma.mpvkakucho.extra.TRANSCRIPT_REPLY`, the corrected text also goes to one fixed task
+  of 白い熊 自由作業盤, which replaces the transcription in the Emacs entry; the panel says
+  “Saved.”, “Sent.” or, in red, what went wrong. The intent never names the task.
+- The panel is in Japanese throughout; `shiroikuma.kxkb` is in the manifest’s `<queries>`.
+- Until 白い熊 kxkb has its transcription methods, “Transcribe” says that kxkb does not
+  transcribe yet. The words, the correction and “Save” were not yet tried on a phone.
+- The first number is raised on 白い熊’s word; nothing stored by an older version changes.
+
+### Upstream mpvEx
+
+Nothing new: the base is unchanged, upstream `2afbe2fd` (tag `v1.3.1`).
+
 ## 2.0.0+005 — 2026-12-19
 
 ### 白い熊 mpv拡張

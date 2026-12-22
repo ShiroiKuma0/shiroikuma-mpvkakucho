@@ -7,13 +7,14 @@
 **An mpv-powered video player for Android — black, yellow, and yours to shape.**
 
 A fork of [mpvEx](https://github.com/marlboro-advance/mpvEx) with **major additions**: a full
-black-yellow UI customization page, casting to a TV, a subtitle look per language, filters in the browser, a full
+black-yellow UI customization page, casting to a TV, voice memos transcribed and corrected word by
+word, a subtitle look per language, filters in the browser, a full
 Japanese translation, portrait laid out exactly like landscape, one-ZIP export/import of everything
 settable, headless backup automation that survives a wiped phone, and restored chapter markers.
 
 Installs **side-by-side** with mpvEx (app id `shiroikuma.mpvkakucho`).
 
-**📥 Latest release: [`2.0.0+005`](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases)
+**📥 Latest release: [`3.0.0+000`](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases)
 
 </div>
 
@@ -57,6 +58,16 @@ choose the tracks on the TV, and the file on the phone is never changed. While t
 phone is the remote: the TV’s position in large digits, a card of what is playing, the seek bar,
 and the volume swipe for the TV’s volume. The place reached on the TV is saved as the video’s
 position.
+
+---
+
+## 🎙️ Voice memos, corrected word by word
+
+A file without a picture gets its own interface: the controls stay, the player stays open at the
+end, and where the picture would be stands a panel. “Transcribe” has 白い熊 kxkb turn the recording
+into text, shown as words — tap one to play from it, let it loop, or stop at its end. A long press
+opens a word for correction: the recogniser’s alternatives, or your own word; split, join, insert,
+delete. Every correction teaches the keyboard’s recogniser at once.
 
 ---
 
