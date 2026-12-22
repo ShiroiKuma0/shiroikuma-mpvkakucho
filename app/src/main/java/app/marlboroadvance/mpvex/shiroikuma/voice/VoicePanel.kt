@@ -257,26 +257,30 @@ private fun Foot(viewModel: PlayerViewModel, short: Boolean) {
             }
         }
         if (has) Switch(stringResource(R.string.sk_voice_replay), VoiceSession.replay) { VoiceSession.switchReplay(it) }
-        // Never a row that scrolls sideways: a pill in one loses its label.
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Never a row that scrolls sideways: a pill in one loses its label. From the left: the language
+        // and “Transcribe again”; at the right edge “Save” — on a line of its own, still at the right,
+        // where the three do not fit. Only one of them is ever the thick one: what to do next.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             when (VoiceSession.phase) {
                 VoiceSession.Phase.IDLE -> SkPill(stringResource(R.string.sk_voice_transcribe), main = true, icon = Icons.Rounded.GraphicEq, iconTint = SkUi.color(SkRole.ICON_CONTACT), enabled = !VoiceSession.busy) { VoiceSession.transcribe(context) }
                 VoiceSession.Phase.DECODING -> SkPill(stringResource(R.string.sk_voice_transcribing, VoiceSession.progress), main = true, icon = Icons.Rounded.GraphicEq, iconTint = SkUi.color(SkRole.ICON_CONTACT), enabled = false) { }
                 VoiceSession.Phase.READY -> {
-                  if (has) {
-                    SkPill(
-                        stringResource(if (VoiceSession.reply) R.string.sk_voice_save_emacs else R.string.sk_voice_confirm_kxkb),
-                        main = true, icon = Icons.Rounded.Check, iconTint = SkUi.color(SkRole.ICON_CALL), enabled = !VoiceSession.busy,
-                    ) { VoiceSession.save(context) }
-                    SkPill(stringResource(R.string.sk_voice_replay_piece), icon = Icons.Rounded.Replay, iconTint = SkUi.color(SkRole.ICON_CONTACT)) { VoiceSession.playPiece { viewModel.unpause() } }
-                  }
-                  Language(picked, pick) { code -> picked = true; pick = code }
-                  if (VoiceSession.mayAgain && VoiceSession.language != null) {
-                      // The main pill while another language waits to be decoded in. It asks first only where the memo has something to lose.
-                      SkPill(stringResource(R.string.sk_voice_again_title), main = differs, icon = Icons.Rounded.Replay, iconTint = SkUi.color(SkRole.ICON_SHARE), enabled = !VoiceSession.busy) {
-                          if (VoiceSession.loses) asking = true else VoiceSession.again(context, target)
-                      }
-                  }
+                    Language(picked, pick) { code -> picked = true; pick = code }
+                    if (VoiceSession.mayAgain && VoiceSession.language != null) {
+                        // The thick pill while another language waits to be decoded in. It asks first only where the memo has something to lose.
+                        SkPill(stringResource(R.string.sk_voice_again_title), main = differs, icon = Icons.Rounded.Replay, iconTint = SkUi.color(SkRole.ICON_SHARE), enabled = !VoiceSession.busy) {
+                            if (VoiceSession.loses) asking = true else VoiceSession.again(context, target)
+                        }
+                    }
+                    if (has) {
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                            // Thick while the text has changed since it was last saved — and not while it is about to be decoded anew.
+                            SkPill(
+                                stringResource(if (VoiceSession.reply) R.string.sk_voice_save_emacs else R.string.sk_voice_confirm_kxkb),
+                                main = VoiceSession.unsaved && !differs, icon = Icons.Rounded.Check, iconTint = SkUi.color(SkRole.ICON_CALL), enabled = !VoiceSession.busy,
+                            ) { VoiceSession.save(context) }
+                        }
+                    }
                 }
             }
         }

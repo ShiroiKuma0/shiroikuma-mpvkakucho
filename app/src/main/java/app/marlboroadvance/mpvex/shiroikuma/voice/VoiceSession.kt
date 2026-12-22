@@ -43,6 +43,10 @@ object VoiceSession {
     private const val KXKB_FIND_ONLY = 640423L
     // … and from this one on it decodes a file once more when asked with `again` (section 10).
     private const val KXKB_AGAIN = 640424L
+    // … and from this one on `reviewed` is cleared by every change of the text, so it says whether
+    // the text as it stands was confirmed. An older one clears it only on a decode.
+    private const val KXKB_REVIEWED = 640425L
+    private const val SAVED = "sk_voice_saved"   // prefs: utterance → the revision of its last successful save
 
     // A word's times are estimates — spread over its phrase by the words' lengths, off by a few
     // hundred ms — so a tap plays from a little before the word, and “Replay” loops it with as much
@@ -95,7 +99,11 @@ object VoiceSession {
 
 
     private var text = ""
-    private var revision = 0
+    private var revision by mutableStateOf(0)
+    /** The revision of the text at its last successful save; null: never saved, as far as is known. */
+    private var savedRevision by mutableStateOf<Int?>(null)
+    /** The text has changed since it was last saved — after a decode, after a correction. */
+    val unsaved get() = savedRevision != revision
     private var file: String? = null      // what mpv plays; a new one ends the transcription shown
     private var path: String? = null      // a real path, for kxkb and for the task
     private var uri: Uri? = null          // otherwise: what the file is opened from
@@ -103,9 +111,6 @@ object VoiceSession {
     var reply by mutableStateOf(false); private set
     /** Rises with every file loaded; the panel asks kxkb for a memo's words when it changes. */
     var loaded by mutableStateOf(0); private set
-    private var stopAt: Double? = null    // seconds; playback halts when the playhead passes it
-    private var stopFrom = 0.0            // … once it has been seen inside the span that starts here
-    private var stopArmed = false
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var work: Job? = null
@@ -154,7 +159,7 @@ object VoiceSession {
         work?.cancel(); work = null
         ticker?.cancel(); ticker = null
         phase = Phase.IDLE; progress = 0; words = emptyList(); pieces = emptyList(); utterance = null
-        busy = false; status = null; lit = null; open = null; stopAt = null; text = ""; revision = 0
+        busy = false; status = null; lit = null; open = null; text = ""; revision = 0; savedRevision = null
         language = null; confidence = null; languages = emptyList(); reviewed = false
     }
 
@@ -261,7 +266,7 @@ object VoiceSession {
             val now = withContext(Dispatchers.IO) { call(app, KXKB, "voice_status", Bundle().apply { putString("utterance", id) }) }
             if (!ok(now)) { say(app, now?.getString("result")); phase = Phase.IDLE; return }
             when (now!!.getString("state")) {
-                "done" -> { take(now); phase = Phase.READY; follow(); return }
+                "done" -> { take(now); opened(app, id); phase = Phase.READY; follow(); return }
                 "failed" -> {
                     // kxkb says why, in its own words, where it knows.
                     val why = now.getString("error")?.trim().orEmpty()
@@ -278,6 +283,20 @@ object VoiceSession {
             }
             delay(1000)
         }
+    }
+
+    /**
+     * A text has arrived: was it saved as it stands? A kxkb that clears `reviewed` on every change
+     * of the text knows; with an older one only what this app remembers of its own last save counts.
+     */
+    private fun opened(app: Context, id: String) {
+        savedRevision = if (kxkbCode(app) >= KXKB_REVIEWED) { if (reviewed) revision else null }
+        else app.getSharedPreferences(SAVED, Context.MODE_PRIVATE).getInt(id, -1).takeIf { it >= 0 }
+    }
+
+    private fun saved(app: Context, id: String) {
+        savedRevision = revision
+        app.getSharedPreferences(SAVED, Context.MODE_PRIVATE).edit().putInt(id, revision).apply()
     }
 
     /** “Transcribe”: starts the decoding in kxkb, or finds the utterance of this file again, and waits for the words. */
@@ -317,7 +336,7 @@ object VoiceSession {
             if (!ok(started) || id == null) { say(app, started?.getString("result")); busy = false; return@launch }
             ticker?.cancel(); ticker = null
             if (looping != null) clearLoop()
-            words = emptyList(); pieces = emptyList(); open = null; lit = null; stopAt = null; text = ""; progress = 0
+            words = emptyList(); pieces = emptyList(); open = null; lit = null; text = ""; progress = 0
             language = null; confidence = null; reviewed = false
             await(app, id)
         }
@@ -354,7 +373,7 @@ object VoiceSession {
             take(accepted!!)
             // A recording with no speech: there is no transcription to file.
             if (text.isBlank()) { status = Status(app.getString(R.string.sk_voice_no_speech), false); busy = false; return@launch }
-            if (!reply) { status = Status(app.getString(R.string.sk_voice_saved), false); busy = false; return@launch }
+            if (!reply) { saved(app, id); status = Status(app.getString(R.string.sk_voice_saved), false); busy = false; return@launch }
             val at = java.text.SimpleDateFormat("HH:mm", Locale.ROOT).format(java.util.Date())
             val extras = Bundle().apply {
                 putString("task", TASK); putString("project", PROJECT)
@@ -366,13 +385,15 @@ object VoiceSession {
                 result?.startsWith("OK") == true -> Status(app.getString(R.string.sk_voice_saved_emacs, at), false)
                 else -> Status(app.getString(R.string.sk_voice_err_task, result ?: "—"), true)
             }
+            // Saved only once the task took the text; a refusal leaves “Save” as the thing to do.
+            if (result?.startsWith("OK") == true) saved(app, id)
             busy = false
         }
     }
 
     // ---- playing ----------------------------------------------------------------------------
 
-    /** Lights the word under the playhead, and halts playback where “stop at word” asked for it. */
+    /** Lights the word under the playhead. */
     private fun follow() {
         ticker?.cancel()
         ticker = scope.launch(Dispatchers.Default) {
@@ -381,17 +402,6 @@ object VoiceSession {
                 if (at != null) {
                     val ms = (at * 1000).toInt()
                     lit = words.firstOrNull { ms >= it.startMs && ms < it.endMs }?.id
-                    val halt = stopAt
-                    if (halt != null) {
-                        // A seek takes a moment: until it has landed the playhead still shows the old
-                        // place, which may lie behind the end of the phrase. So the stop counts only
-                        // once the playhead has been seen inside the phrase.
-                        if (!stopArmed) { if (at >= stopFrom - 0.05 && at < halt) stopArmed = true }
-                        else if (at >= halt) {
-                            stopAt = null
-                            MPVLib.setPropertyBoolean("pause", true)
-                        }
-                    }
                 }
                 delay(20)
             }
@@ -412,7 +422,6 @@ object VoiceSession {
      * word is tapped again.
      */
     fun playWord(word: Word, play: () -> Unit) {
-        stopAt = null
         if (looping == word.id) { clearLoop(); return }
         if (looping != null) clearLoop()
         val from = (word.startMs - LEAD_MS).coerceAtLeast(0) / 1000.0
@@ -426,17 +435,6 @@ object VoiceSession {
     }
 
     fun switchReplay(on: Boolean) { replay = on; if (!on && looping != null) clearLoop() }
-
-    /** “Replay phrase”: the phrase under the playhead from its start to its end, where it halts — its times are exact. */
-    fun playPiece(play: () -> Unit) {
-        val ms = ((MPVLib.getPropertyDouble("time-pos") ?: 0.0) * 1000).toInt()
-        val piece = pieces.firstOrNull { ms >= it.startMs && ms < it.endMs } ?: pieces.lastOrNull { ms >= it.startMs } ?: pieces.firstOrNull() ?: return
-        if (looping != null) clearLoop()
-        val from = piece.startMs.coerceAtLeast(0) / 1000.0
-        stopArmed = false; stopFrom = from; stopAt = piece.endMs / 1000.0
-        seek(from)
-        play()
-    }
 
     /** The playhead in ms, as the proposed boundary of a split or an insertion. */
     fun playheadMs(): Int? = MPVLib.getPropertyDouble("time-pos")?.let { (it * 1000).toInt() }

@@ -4,6 +4,28 @@ Changes this fork makes on top of stock [mpvEx](https://github.com/marlboro-adva
 on top. Each release has our own changes under “白い熊 mpv拡張” and upstream’s notes for what that
 release newly contains under “Upstream mpvEx”.
 
+## 3.0.4+002 — 2026-12-22
+
+### 白い熊 mpv拡張
+
+- **The row of actions is reordered**: the language pill and “Transcribe again” at the left,
+  “Save to Emacs” at the right edge — on a line of its own, still at the right, where the three
+  do not fit.
+- **The pill “Replay phrase” is gone.** The switch “Replay”, which loops a tapped word, stays.
+- **“Save to Emacs” is thick only while there is something to save.** It was written as the main
+  pill always, so it stayed thick after a save. Now it is thick while the text has changed since
+  its last successful save — after a decode, after “Transcribe again”, after every correction —
+  and thin once the save has succeeded; a save that fails leaves it thick.
+- **Only one pill is thick at a time**: while another language is chosen it is “Transcribe
+  again”, and “Save to Emacs” is thin.
+- **On opening a memo** the panel takes 白い熊 kxkb’s word for whether the text was confirmed as
+  it stands, from kxkb 1.3.2+001 (version code 640425) on; with an older kxkb it goes by the save
+  it made itself, and otherwise the pill opens thick.
+
+### Upstream mpvEx
+
+Nothing new: the base is unchanged, upstream `2afbe2fd` (tag `v1.3.1`).
+
 ## 3.0.4+001 — 2026-12-22
 
 ### 白い熊 mpv拡張

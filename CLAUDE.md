@@ -245,7 +245,7 @@ seek bar, and the panel where the picture would be.
 | File | Role |
 | --- | --- |
 | `VoiceSession.kt` | The one transcription: state for the panel, the calls to kxkb and 自由作業盤, playing a word or a piece |
-| `VoicePanel.kt` | The panel: the heading with the counts, the transcription as a running text, and under a line the legend, “Transcribe” / “Save to Emacs”, “Replay phrase” and the result; the correction of a word |
+| `VoicePanel.kt` | The panel: the heading with the counts, the transcription as a running text, and under a line the legend, the “Replay” switch, the row of actions (language, “Transcribe again”, “Save to Emacs”) and the result; the correction of a word |
 
 The contracts are in `~/git/shiroikuma-jiyusagyoban/docs/`:
 `sister-app-contract-kxkb-voice-transcribe.md`, `sister-app-contract-run-task.md` (section 3) and
@@ -260,8 +260,8 @@ The contracts are in `~/git/shiroikuma-jiyusagyoban/docs/`:
   nothing else. With the “Replay” switch on, the tapped word loops from 300 ms before it to 300 ms
   after it until it is tapped again — **白い熊 wants this switch; never drop it** (2026-12-22).
   **Nothing stops at a word** (“Stop at word” was dropped the same day): word times are estimates
-  (`timing`), spread over the phrase by the words' lengths and off by a few hundred ms. Pieces
-  (phrases) are exact, so “Replay phrase” stays;
+  (`timing`), spread over the phrase by the words' lengths and off by a few hundred ms. The pill
+  “Replay phrase” was removed on 白い熊's word (3.0.4+002) — the switch was not;
   the correction shows the word's and its phrase's times as kxkb gives them.
 - A memo launched with `TRANSCRIPT_REPLY` is asked for at once (`voice_transcribe`); any other sound
   file is only asked about with `find_only`, and only where kxkb's version code is at least
@@ -278,6 +278,12 @@ The contracts are in `~/git/shiroikuma-jiyusagyoban/docs/`:
   stands right-most; “Transcribe again” is red (`#FF6A5E`), thin, at its left** — what destroys
   is never the preferred button (白い熊's standing rule). Decoding again discards the words (new
   ids): everything shown is dropped and read again.
+- **The row of actions**: language pill and “Transcribe again” at the left, “Save to Emacs” at the
+  right edge. **Only one pill is ever thick — what to do next**: “Transcribe again” while another
+  language is chosen; otherwise “Save” while the text's revision differs from its last successful
+  save (`VoiceSession.unsaved`), thin after it. On opening, a kxkb from 640425 on is believed
+  (`reviewed`, cleared there by every change of the text); with an older one only the revision this
+  app stored at its own last save (prefs `sk_voice_saved`).
 - **No pill in a row that scrolls sideways**: it loses its label there (3.0.0). The actions stand
   in a `FlowRow`.
 - The correction stands above the words (beside them from 840 dp), so the keyboard never covers
