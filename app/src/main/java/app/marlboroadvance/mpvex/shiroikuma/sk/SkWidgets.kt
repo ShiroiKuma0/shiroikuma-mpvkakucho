@@ -103,11 +103,13 @@ fun SkPill(
     enabled: Boolean = true,
     fillWidth: Boolean = false,
     textSize: TextUnit = SkUi.size(SkSize.LABEL_SIZE).sp,
+    tone: Color? = null,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
-    val ink = SkUi.color(if (destructive) SkRole.PILL_DESTRUCTIVE else SkRole.PILL_TEXT)
-    val frame = SkUi.color(if (destructive) SkRole.PILL_DESTRUCTIVE else SkRole.PILL_FRAME)
+    // [tone] lends one colour to text and frame, as a destructive pill lends its red.
+    val ink = tone ?: SkUi.color(if (destructive) SkRole.PILL_DESTRUCTIVE else SkRole.PILL_TEXT)
+    val frame = tone ?: SkUi.color(if (destructive) SkRole.PILL_DESTRUCTIVE else SkRole.PILL_FRAME)
     val shape = skPillShape()
     Row(
         modifier

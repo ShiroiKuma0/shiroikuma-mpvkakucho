@@ -41,6 +41,8 @@ object VoiceSession {
     // 白い熊 kxkb from this version code on only LOOKS when asked with `find_only` (section 9 of the
     // contract). An older one ignores the extra and decodes — so it is never sent to one.
     private const val KXKB_FIND_ONLY = 640423L
+    // … and from this one on it decodes a file once more when asked with `again` (section 10).
+    private const val KXKB_AGAIN = 640424L
 
     // A word's times are estimates — spread over its phrase by the words' lengths, off by a few
     // hundred ms — so a tap plays from a little before the word, and “Replay” loops it with as much
@@ -57,6 +59,8 @@ object VoiceSession {
     }
 
     class Piece(val startMs: Int, val endMs: Int)
+    /** A language kxkb can decode in, named in that language. */
+    class Lang(val code: String, val name: String)
     class Status(val text: String, val error: Boolean)
     enum class Phase { IDLE, DECODING, READY }
 
@@ -68,6 +72,12 @@ object VoiceSession {
     var pieces by mutableStateOf<List<Piece>>(emptyList()); private set
     var utterance by mutableStateOf<String?>(null); private set
     var busy by mutableStateOf(false); private set
+    /** The language the text was decoded in, as a code; how sure kxkb was where it detected it; and what it offers. */
+    var language by mutableStateOf<String?>(null); private set
+    var confidence by mutableStateOf<Float?>(null); private set
+    var languages by mutableStateOf<List<Lang>>(emptyList()); private set
+    /** The kxkb on this phone can decode a file once more. */
+    var mayAgain by mutableStateOf(false); private set
     var status by mutableStateOf<Status?>(null); private set
 
     /** The word the playhead is in. */
@@ -135,15 +145,13 @@ object VoiceSession {
         file = null
     }
 
-    /** The whole text came back as one word, though it is longer than a word: kxkb cannot divide this language yet. */
-    val onePiece get() = words.size == 1 && words[0].text.trim().let { it.length >= 4 && it.none(Char::isWhitespace) }
-
     private fun forget() {
         if (looping != null) runCatching { clearLoop() }
         work?.cancel(); work = null
         ticker?.cancel(); ticker = null
         phase = Phase.IDLE; progress = 0; words = emptyList(); pieces = emptyList(); utterance = null
         busy = false; status = null; lit = null; open = null; stopAt = null; text = ""; revision = 0
+        language = null; confidence = null; languages = emptyList()
     }
 
     // ---- kxkb -------------------------------------------------------------------------------
@@ -180,6 +188,14 @@ object VoiceSession {
             val array = JSONArray(json)
             pieces = List(array.length()) { i -> array.getJSONObject(i).let { Piece(it.optInt("start_ms"), it.optInt("end_ms")) } }
         }
+        bundle.getString("language")?.takeIf { it.isNotEmpty() && it != "auto" }?.let { language = it }
+        confidence = if (bundle.containsKey("language_confidence")) bundle.getFloat("language_confidence") else null
+        bundle.getString("languages")?.let { json ->
+            runCatching {
+                val array = JSONArray(json)
+                languages = List(array.length()) { i -> array.getJSONObject(i).let { Lang(it.optString("code"), it.optString("name")) } }
+            }
+        }
         if (open != null && words.none { it.id == open }) open = null
         if (looping != null && words.none { it.id == looping }) clearLoop()
     }
@@ -197,10 +213,10 @@ object VoiceSession {
         }
     }
 
-    private fun kxkbLooks(app: Context): Boolean = runCatching {
+    private fun kxkbCode(app: Context): Long = runCatching {
         val info = app.packageManager.getPackageInfo("shiroikuma.kxkb", 0)
-        (if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()) >= KXKB_FIND_ONLY
-    }.getOrDefault(false)
+        if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+    }.getOrDefault(0L)
 
     /**
      * After a file has loaded: is it transcribed already? Only asks — nothing is decoded, nothing
@@ -208,7 +224,55 @@ object VoiceSession {
      * is too old to only look.
      */
     fun find(context: Context) {
-        if (kxkbLooks(context.applicationContext)) transcribe(context, findOnly = true)
+        if (kxkbCode(context.applicationContext) >= KXKB_FIND_ONLY) transcribe(context, findOnly = true)
+    }
+
+    /** `voice_transcribe` for the file in the player — by its path, or by a descriptor — with [more]. A file that cannot be handed over answers `no_file`. */
+    private suspend fun start(app: Context, more: Bundle.() -> Unit): Bundle? = withContext(Dispatchers.IO) {
+        val extras = Bundle()
+        var descriptor: ParcelFileDescriptor? = null
+        try {
+            val real = path
+            if (real != null) extras.putString("path", real)
+            else {
+                descriptor = uri?.let { runCatching { app.contentResolver.openFileDescriptor(it, "r") }.getOrNull() }
+                    ?: return@withContext Bundle().apply { putString("result", "no_file") }
+                extras.putParcelable("fd", descriptor)
+            }
+            (path ?: uri?.lastPathSegment)?.substringAfterLast('/')?.let { extras.putString("name", it) }
+            extras.more()
+            call(app, KXKB, "voice_transcribe", extras)
+        } finally {
+            runCatching { descriptor?.close() }
+        }
+    }
+
+    /** Waits for the words of [id], showing the progress. */
+    private suspend fun await(app: Context, id: String) {
+        utterance = id
+        phase = Phase.DECODING
+        busy = false
+        while (scope.isActive) {
+            val now = withContext(Dispatchers.IO) { call(app, KXKB, "voice_status", Bundle().apply { putString("utterance", id) }) }
+            if (!ok(now)) { say(app, now?.getString("result")); phase = Phase.IDLE; return }
+            when (now!!.getString("state")) {
+                "done" -> { take(now); phase = Phase.READY; follow(); return }
+                "failed" -> {
+                    // kxkb says why, in its own words, where it knows.
+                    val why = now.getString("error")?.trim().orEmpty()
+                    status = Status(
+                        when {
+                            why.isEmpty() -> app.getString(R.string.sk_voice_err_failed)
+                            why == "format" -> app.getString(R.string.sk_voice_err_format)
+                            else -> app.getString(R.string.sk_voice_err_failed_with, why)
+                        }, true,
+                    )
+                    phase = Phase.IDLE; return
+                }
+                else -> progress = now.getInt("progress", 0)
+            }
+            delay(1000)
+        }
     }
 
     /** “Transcribe”: starts the decoding in kxkb, or finds the utterance of this file again, and waits for the words. */
@@ -216,25 +280,9 @@ object VoiceSession {
         if (busy || phase != Phase.IDLE) return
         val app = context.applicationContext
         busy = true; status = null
+        mayAgain = kxkbCode(app) >= KXKB_AGAIN
         work = scope.launch {
-            val started = withContext(Dispatchers.IO) {
-                val extras = Bundle()
-                var descriptor: ParcelFileDescriptor? = null
-                try {
-                    val real = path
-                    if (real != null) extras.putString("path", real)
-                    else {
-                        descriptor = uri?.let { runCatching { app.contentResolver.openFileDescriptor(it, "r") }.getOrNull() }
-                            ?: return@withContext Bundle().apply { putString("result", "no_file") }
-                        extras.putParcelable("fd", descriptor)
-                    }
-                    (path ?: uri?.lastPathSegment)?.substringAfterLast('/')?.let { extras.putString("name", it) }
-                    if (findOnly) extras.putBoolean("find_only", true)
-                    call(app, KXKB, "voice_transcribe", extras)
-                } finally {
-                    runCatching { descriptor?.close() }
-                }
-            }
+            val started = start(app) { if (findOnly) putBoolean("find_only", true) }
             val id = started?.getString("utterance")
             // Only looking: no transcription, or no answer, leaves the panel as it is — no error for a piece of music.
             if (findOnly && (!ok(started) || id == null)) { busy = false; return@launch }
@@ -242,24 +290,31 @@ object VoiceSession {
                 status = Status(app.getString(R.string.sk_voice_err_no_file), true); busy = false; return@launch
             }
             if (!ok(started) || id == null) { say(app, started?.getString("result")); busy = false; return@launch }
-            utterance = id
-            phase = Phase.DECODING
-            busy = false
-            while (isActive) {
-                val now = withContext(Dispatchers.IO) { call(app, KXKB, "voice_status", Bundle().apply { putString("utterance", id) }) }
-                if (!ok(now)) { say(app, now?.getString("result")); phase = Phase.IDLE; return@launch }
-                when (now!!.getString("state")) {
-                    "done" -> { take(now); phase = Phase.READY; follow(); return@launch }
-                    "failed" -> {
-                        // kxkb says why, in its own words, where it knows.
-                        val why = now.getString("error")?.trim().orEmpty()
-                        status = Status(if (why.isEmpty()) app.getString(R.string.sk_voice_err_failed) else app.getString(R.string.sk_voice_err_failed_with, why), true)
-                        phase = Phase.IDLE; return@launch
-                    }
-                    else -> progress = now.getInt("progress", 0)
-                }
-                delay(1000)
+            await(app, id)
+        }
+    }
+
+    /**
+     * “Transcribe again”: kxkb decodes the file once more — in [code], or in the language it detects
+     * where [code] is null. The memo's words and corrections are gone with it (the panel has said
+     * so); the ids are new, so everything shown is dropped and read again.
+     */
+    fun again(context: Context, code: String?) {
+        if (busy || phase != Phase.READY || !mayAgain) return
+        val app = context.applicationContext
+        busy = true; status = null
+        work = scope.launch {
+            val started = start(app) { putBoolean("again", true); if (code != null) putString("language", code) }
+            val id = started?.getString("utterance")
+            if (started?.getString("result") == "no_file") {
+                status = Status(app.getString(R.string.sk_voice_err_no_file), true); busy = false; return@launch
             }
+            if (!ok(started) || id == null) { say(app, started?.getString("result")); busy = false; return@launch }
+            ticker?.cancel(); ticker = null
+            if (looping != null) clearLoop()
+            words = emptyList(); pieces = emptyList(); open = null; lit = null; stopAt = null; text = ""; progress = 0
+            language = null; confidence = null
+            await(app, id)
         }
     }
 

@@ -266,6 +266,12 @@ The contracts are in `~/git/shiroikuma-jiyusagyoban/docs/`:
 - A memo launched with `TRANSCRIPT_REPLY` is asked for at once (`voice_transcribe`); any other sound
   file is only asked about with `find_only`, and only where kxkb's version code is at least
   640423 — an older kxkb ignores the extra and decodes.
+- **Language and “Transcribe again”** (kxkb from version code 640424, contract section 10): the
+  language pill in the row of actions names the memo's language and opens the dialog; under 60 %
+  `language_confidence` it is orange with “?” and the share. In the dialog **“Cancel” is the main
+  pill and stands right-most; “Transcribe again” is red (`#FF6A5E`), thin, at its left** — what
+  destroys is never the preferred button (白い熊's standing rule). Decoding again discards the
+  words (new ids): everything shown is dropped and read again.
 - **No pill in a row that scrolls sideways**: it loses its label there (3.0.0). The actions stand
   in a `FlowRow`.
 - The correction stands above the words (beside them from 840 dp), so the keyboard never covers

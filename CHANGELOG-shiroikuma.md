@@ -4,6 +4,31 @@ Changes this fork makes on top of stock [mpvEx](https://github.com/marlboro-adva
 on top. Each release has our own changes under “白い熊 mpv拡張” and upstream’s notes for what that
 release newly contains under “Upstream mpvEx”.
 
+## 3.0.4+000 — 2026-12-22
+
+### 白い熊 mpv拡張
+
+- **The panel shows the language of a memo.** A pill in the row of actions, with a globe, names
+  the language the memo was transcribed in, in that language’s own name. Where 白い熊 kxkb
+  detected the language and was less than 60 % sure, the pill is orange with a question mark and
+  the share — “English? 48 %”.
+- **“Transcribe again”, in another language.** A tap on the language pill opens a dialog with the
+  languages the keyboard has, and “Detect the language”. Its warning stands in the dialog itself:
+  the corrections made in this memo are lost, what kxkb learned from them stays. “Cancel” is the
+  main button and stands right-most; “Transcribe again” is red and thin at its left. Afterwards
+  the text is read anew. Needs 白い熊 kxkb 1.3.2+000 (version code 640424); with an older one the
+  language is only shown.
+- **FLAC and Ogg Opus memos.** The error for a file kxkb cannot read no longer speaks of WAV
+  alone: “This file holds no sound that 白い熊 kxkb can read.”
+- **The note for a text in one piece is gone**: kxkb now cuts Japanese into words, and a memo
+  that really is one word would have got the note wrongly.
+- The pill component takes one lent colour for text and frame (`tone`), as a destructive pill
+  takes its red.
+
+### Upstream mpvEx
+
+Nothing new: the base is unchanged, upstream `2afbe2fd` (tag `v1.3.1`).
+
 ## 3.0.3+001 — 2026-12-22
 
 ### 白い熊 mpv拡張

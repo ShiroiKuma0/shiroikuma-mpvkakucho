@@ -41,7 +41,9 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,6 +76,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.marlboroadvance.mpvex.R
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkChoiceChip
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkDialog
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkPill
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkSize
@@ -230,16 +234,10 @@ private fun WordText(word: VoiceSession.Word, lit: Boolean, looping: Boolean, op
 @Composable
 private fun Foot(viewModel: PlayerViewModel, short: Boolean) {
     val context = LocalContext.current
+    var asking by remember { mutableStateOf(false) }
+    if (asking) Again(onClose = { asking = false })
     Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(SkUi.color(SkRole.PANEL_FRAME)))
-        if (has && VoiceSession.onePiece && !short) {
-            // Not “finished and nothing to do”: say why there is only one thing to tap.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.ErrorOutline, null, tint = SkUi.color(SkRole.ICON_SHARE), modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.sk_voice_one_piece), color = SkUi.color(SkRole.ICON_SHARE), fontSize = SkUi.size(SkSize.LABEL_SIZE).sp)
-            }
-        }
         if (has && !short) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Mark(Icons.Rounded.PlayArrow, SkRole.PANEL_TEXT, R.string.sk_voice_legend_playing)
@@ -254,12 +252,15 @@ private fun Foot(viewModel: PlayerViewModel, short: Boolean) {
             when (VoiceSession.phase) {
                 VoiceSession.Phase.IDLE -> SkPill(stringResource(R.string.sk_voice_transcribe), main = true, icon = Icons.Rounded.GraphicEq, iconTint = SkUi.color(SkRole.ICON_CONTACT), enabled = !VoiceSession.busy) { VoiceSession.transcribe(context) }
                 VoiceSession.Phase.DECODING -> SkPill(stringResource(R.string.sk_voice_transcribing, VoiceSession.progress), main = true, icon = Icons.Rounded.GraphicEq, iconTint = SkUi.color(SkRole.ICON_CONTACT), enabled = false) { }
-                VoiceSession.Phase.READY -> if (has) {
+                VoiceSession.Phase.READY -> {
+                  if (has) {
                     SkPill(
                         stringResource(if (VoiceSession.reply) R.string.sk_voice_save_emacs else R.string.sk_voice_confirm_kxkb),
                         main = true, icon = Icons.Rounded.Check, iconTint = SkUi.color(SkRole.ICON_CALL), enabled = !VoiceSession.busy,
                     ) { VoiceSession.save(context) }
                     SkPill(stringResource(R.string.sk_voice_replay_piece), icon = Icons.Rounded.Replay, iconTint = SkUi.color(SkRole.ICON_CONTACT)) { VoiceSession.playPiece { viewModel.unpause() } }
+                  }
+                  Language { asking = true }
                 }
             }
         }
@@ -280,6 +281,66 @@ private fun Foot(viewModel: PlayerViewModel, short: Boolean) {
                     color = SkUi.color(SkRole.TEXT_NOTE), fontSize = SkUi.size(SkSize.NOTE_SIZE).sp,
                 )
             }
+        }
+    }
+}
+
+/**
+ * The language the memo was decoded in, named in that language. Where kxkb detected it and was not
+ * sure — under 60 % — it stands in orange with a question mark and the share. On a kxkb that can
+ * decode again it is a pill that opens the choice; on an older one it is only read.
+ */
+@Composable
+private fun Language(open: () -> Unit) {
+    val code = VoiceSession.language ?: return
+    val name = VoiceSession.languages.firstOrNull { it.code == code }?.name?.takeIf { it.isNotBlank() } ?: code
+    val sure = VoiceSession.confidence
+    val doubt = sure != null && sure < 0.60f
+    val label = if (doubt) stringResource(R.string.sk_voice_language_unsure, name, (sure!! * 100).toInt()) else name
+    val orange = SkUi.color(SkRole.ICON_SHARE)
+    if (VoiceSession.mayAgain) {
+        SkPill(label, icon = Icons.Rounded.Language, iconTint = if (doubt) orange else SkUi.color(SkRole.ICON_CONTACT), opens = true, tone = if (doubt) orange else null, enabled = !VoiceSession.busy, onClick = open)
+    } else {
+        Row(Modifier.heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Language, null, tint = if (doubt) orange else SkUi.color(SkRole.ICON_CONTACT), modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label, color = if (doubt) orange else SkUi.color(SkRole.PANEL_TEXT), fontSize = SkUi.size(SkSize.LABEL_SIZE).sp, maxLines = 1)
+        }
+    }
+}
+
+// The lighter red of 削除 in Emacs: what destroys is red, thin, and never the preferred button.
+private val AGAIN_RED = Color(0xFFFF6A5E)
+
+/**
+ * “Transcribe again”: the languages kxkb offers, or detection; the warning that the memo's own
+ * corrections are lost; and the two buttons — “Cancel” is the main one and stands right-most,
+ * the one that destroys is red and thin at its left.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Again(onClose: () -> Unit) {
+    val context = LocalContext.current
+    val now = VoiceSession.language
+    var pick by remember { mutableStateOf(now?.takeIf { code -> VoiceSession.languages.any { it.code == code } }) }
+    SkDialog(
+        onDismiss = onClose, title = stringResource(R.string.sk_voice_again_title), icon = Icons.Rounded.Language, iconTint = SkUi.color(SkRole.ICON_CONTACT), wide = true,
+        buttons = {
+            SkPill(stringResource(R.string.sk_voice_again_title), icon = Icons.Rounded.Replay, tone = AGAIN_RED) { onClose(); VoiceSession.again(context, pick) }
+            SkPill(stringResource(R.string.sk_cancel), main = true, onClick = onClose)
+        },
+    ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SkChoiceChip(stringResource(R.string.sk_voice_again_detect), chosen = pick == null, icon = Icons.Rounded.GraphicEq, tint = SkUi.color(SkRole.ICON_CONTACT)) { pick = null }
+            VoiceSession.languages.forEach { language ->
+                SkChoiceChip(language.name.ifBlank { language.code }, chosen = pick == language.code) { pick = language.code }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Warning, null, tint = SkUi.color(SkRole.WARNING), modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.sk_voice_again_warning), color = SkUi.color(SkRole.WARNING), fontSize = SkUi.size(SkSize.LABEL_SIZE).sp)
         }
     }
 }
