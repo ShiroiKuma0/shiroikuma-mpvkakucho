@@ -110,7 +110,7 @@ fun SeekbarWithTimers(
   }
 
   Row(
-    modifier = modifier.height(48.dp),
+    modifier = modifier.height(if (app.marlboroadvance.mpvex.shiroikuma.voice.VoiceSession.audio) 64.dp else 48.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
   ) {
@@ -129,7 +129,7 @@ fun SeekbarWithTimers(
       modifier =
         Modifier
           .weight(1f)
-          .height(48.dp)
+          .height(if (app.marlboroadvance.mpvex.shiroikuma.voice.VoiceSession.audio) 64.dp else 48.dp)
           .padding(vertical = 8.dp), // Add vertical padding for larger touch area
       contentAlignment = Alignment.Center,
     ) {
@@ -189,7 +189,7 @@ fun SeekbarWithTimers(
       Box(
         modifier = Modifier
           .fillMaxWidth()
-          .height(32.dp),
+          .height(if (app.marlboroadvance.mpvex.shiroikuma.voice.VoiceSession.audio) 48.dp else 32.dp),
         contentAlignment = Alignment.Center,
       ) {
       when (seekbarStyle) {
@@ -354,7 +354,8 @@ private fun SquigglySeekbar(
     }
   }
 
-  val seekHeight = SkUi.dp(SkSize.SEEK_HEIGHT)
+  // shiroikuma fork: a file without a picture gets a scrubber twice as thick.
+  val seekHeight = SkUi.dp(SkSize.SEEK_HEIGHT) * (if (app.marlboroadvance.mpvex.shiroikuma.voice.VoiceSession.audio) 2 else 1)
   Canvas(
     modifier =
       modifier
@@ -621,10 +622,12 @@ fun StandardSeekbar(
     }
     
     val isThick = seekbarStyle == SeekbarStyle.Thick
-    val baseTrackHeight = (if (isThick) 16.dp else 8.dp) * (SkUi.size(SkSize.SEEK_HEIGHT) / 5f)
+    // shiroikuma fork: a file without a picture gets a scrubber twice as thick.
+    val larger = if (app.marlboroadvance.mpvex.shiroikuma.voice.VoiceSession.audio) 2 else 1
+    val baseTrackHeight = (if (isThick) 16.dp else 8.dp) * (SkUi.size(SkSize.SEEK_HEIGHT) / 5f) * larger
     val trackHeightDp = baseTrackHeight * heightFraction // Apply animation to track height
     val thumbWidth = 6.dp
-    val thumbHeight = if (isThick) 16.dp else 24.dp
+    val thumbHeight = (if (isThick) 16.dp else 24.dp) * larger
     val thumbShape = if (isThick) RoundedCornerShape(thumbWidth / 2) else CircleShape
 
     Slider(

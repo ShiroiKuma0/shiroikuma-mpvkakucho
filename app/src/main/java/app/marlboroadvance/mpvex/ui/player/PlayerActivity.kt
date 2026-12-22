@@ -525,6 +525,8 @@ class PlayerActivity :
         )
         // … and over the controls' empty middle, what the TV is playing.
         app.marlboroadvance.mpvex.shiroikuma.cast.CastInfo(viewModel)
+        // shiroikuma fork: a file without a picture gets the transcription panel in its place.
+        app.marlboroadvance.mpvex.shiroikuma.voice.VoicePanel(viewModel)
         // shiroikuma fork: brief messages over the player (Cast says here what went wrong).
         app.marlboroadvance.mpvex.shiroikuma.sk.SkToastHost()
       }
@@ -602,6 +604,7 @@ class PlayerActivity :
     Log.d(TAG, "PlayerActivity onDestroy")
     // shiroikuma fork: a cast belongs to the player — leaving it stops the TV. Before mpv goes away.
     app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.stop(syncLocal = false)
+    app.marlboroadvance.mpvex.shiroikuma.voice.VoiceSession.leave()
     // shiroikuma fork: outside the player the settings screens work on the common look.
     subtitlesPreferences.useLookOf(null)
 
@@ -1573,15 +1576,18 @@ class PlayerActivity :
             playlistIndex = 0
             loadPlaylistItem(0)
           }
-        } else if (autoplayEnabled && playerPreferences.closeAfterReachingEndOfVideo.get()) {
-          // The end of the playlist with autoplay on: close if the setting says so.
+        } else if (autoplayEnabled && playerPreferences.closeAfterReachingEndOfVideo.get() &&
+          !app.marlboroadvance.mpvex.shiroikuma.voice.VoiceSession.audio) {
+          // The end of the playlist with autoplay on: close if the setting says so. Never for a
+          // file without a picture: it stays, ready to be played again.
           finishAndRemoveTask()
         }
         // shiroikuma fork: with autoplay off the player never closes by itself — the video stops
         // on its last frame (mpv's keep-open), whatever "close after the end of playback" says.
       } else {
         // Single video playback (no playlist)
-        if (playerPreferences.autoplayNextVideo.get() && playerPreferences.closeAfterReachingEndOfVideo.get()) {
+        if (playerPreferences.autoplayNextVideo.get() && playerPreferences.closeAfterReachingEndOfVideo.get() &&
+          !app.marlboroadvance.mpvex.shiroikuma.voice.VoiceSession.audio) {
           finishAndRemoveTask()
         }
       }
@@ -1697,6 +1703,9 @@ class PlayerActivity :
    * applies user preferences, and sets up metadata and media session.
    */
   private fun handleFileLoaded() {
+    // shiroikuma fork: sound alone? Then the controls stay, the player does not close at the end,
+    // and the transcription panel stands where the picture would be.
+    app.marlboroadvance.mpvex.shiroikuma.voice.VoiceSession.fileLoaded(intent)
     // Extract fileName from intent only if not already set
     // This preserves fileName set in onNewIntent or onCreate
     if (fileName.isBlank()) {

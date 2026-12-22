@@ -170,10 +170,12 @@ fun PlayerControls(
   val interactionSource = remember { MutableInteractionSource() }
   // shiroikuma fork: while a cast runs the phone is the TV's remote, so the controls never hide.
   val controlsShownNow by viewModel.controlsShown.collectAsState()
-  val controlsShown = controlsShownNow || app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.active
+  // … and a file without a picture has nothing the controls could be in the way of.
+  val soundAlone = app.marlboroadvance.mpvex.shiroikuma.voice.VoiceSession.audio
+  val controlsShown = controlsShownNow || app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.active || soundAlone
   val areControlsLocked by viewModel.areControlsLocked.collectAsState()
   val seekBarShownNow by viewModel.seekBarShown.collectAsState()
-  val seekBarShown = seekBarShownNow || app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.active
+  val seekBarShown = seekBarShownNow || app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.active || soundAlone
   val pausedForCache by MPVLib.propBoolean["paused-for-cache"].collectAsState()
   // shiroikuma fork: while a cast runs, the controls show the TV's state and place, not the phone's.
   val casting = app.marlboroadvance.mpvex.shiroikuma.cast.CastSession.active
@@ -644,11 +646,16 @@ fun PlayerControls(
           modifier =
             // shiroikuma fork: the pause button is centred on screen in both orientations, instead
             // of being pinned above the portrait control strip.
+            // For a file without a picture it stands over the seek bar, clear of the transcription panel.
             Modifier.constrainAs(playerPauseButton) {
               end.linkTo(parent.absoluteRight)
               start.linkTo(parent.absoluteLeft)
-              top.linkTo(parent.top)
-              bottom.linkTo(parent.bottom)
+              if (soundAlone) {
+                bottom.linkTo(seekbar.top, spacing.small)
+              } else {
+                top.linkTo(parent.top)
+                bottom.linkTo(parent.bottom)
+              }
             },
         ) {
           val showLoadingCircle by playerPreferences.showLoadingCircle.collectAsState()

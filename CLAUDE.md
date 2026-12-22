@@ -235,6 +235,33 @@ Rules that the tests taught — do not undo them:
   not pause the TV). One subtitle track or none. Leaving the player stops the cast; the saved
   position is the TV's.
 
+## Sound alone, and the transcription panel (`shiroikuma/voice/`)
+
+Part of the project 音声覚書 (白い熊, 2026-12-22). **A file without a picture** (no video track; a
+cover does not count — `VoiceSession.audio`, decided after load) keeps its controls up, does not
+close at its end (play starts it again), has a scrubber twice as thick, its play button over the
+seek bar, and the panel where the picture would be.
+
+| File | Role |
+| --- | --- |
+| `VoiceSession.kt` | The one transcription: state for the panel, the calls to kxkb and 自由作業盤, playing a word or a piece |
+| `VoicePanel.kt` | The panel: “Transcribe” / “Save”, “Replay piece”, the two switches, the words, the correction of a word |
+
+The contracts are in `~/git/shiroikuma-jiyusagyoban/docs/`:
+`sister-app-contract-kxkb-voice-transcribe.md`, `sister-app-contract-run-task.md` (section 3) and
+`sister-app-contract-emacs-voice-memo.md` (section 3). Rules:
+
+- **kxkb owns the text.** Every answer brings the whole word list and the text; nothing is put
+  together here. Words are addressed by id, with the revision.
+- **The intent never names a task.** `PlayerActivity` is exported; the extra
+  `shiroikuma.mpvkakucho.extra.TRANSCRIPT_REPLY` is a yes / no, and the task that gets the text is
+  fixed in `VoiceSession`.
+- A tap on a word plays from it (and ends its loop); a long press opens the correction, nothing
+  else. “Stop at word” and “Replay” switch each other off. Word times are estimates
+  (`timing`), so a word is played with 40 ms before and 60 ms after; pieces are exact.
+- The correction stands above the words (beside them from 840 dp), so the keyboard never covers
+  it; its field carries `privateImeOptions` = `shiroikuma.kxkb.voice=<utterance>:<word id>`.
+
 ## Portrait parity (a standing fork requirement)
 
 **白い熊's phone is wide, and portrait must not be a cut-down mode.** Upstream treated portrait as a

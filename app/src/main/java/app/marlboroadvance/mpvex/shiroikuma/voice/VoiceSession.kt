@@ -1,0 +1,331 @@
+package app.marlboroadvance.mpvex.shiroikuma.voice
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.os.ParcelFileDescriptor
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.marlboroadvance.mpvex.R
+import `is`.xyz.mpv.MPVLib
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import java.util.Locale
+
+// 白い熊 音声覚書 (2026-12-22): a file without a picture gets an interface of its own — the controls
+// stay, the player does not close at the end — and a panel in which 白い熊 kxkb transcribes the
+// recording and 白い熊 corrects it word by word. Every correction goes to kxkb at once and teaches
+// it; kxkb owns the text, this side never rebuilds it.
+//
+// The contracts: sister-app-contract-kxkb-voice-transcribe.md and sister-app-contract-run-task.md
+// (section 3) in ~/git/shiroikuma-jiyusagyoban/docs/.
+
+/** The one transcription of the file in the player: its state for the panel, kxkb's door, and the playing of words. */
+object VoiceSession {
+    /** Yes / no only. PlayerActivity is exported, so the intent never names the task that gets the text. */
+    const val EXTRA_REPLY = "shiroikuma.mpvkakucho.extra.TRANSCRIPT_REPLY"
+
+    private val KXKB: Uri = Uri.parse("content://shiroikuma.kxkb.automation")
+    private val JIYU: Uri = Uri.parse("content://shiroikuma.jiyusagyoban.automation")
+    private const val TASK = "音声覚書 転写更新 -- [20][877]"
+    private const val PROJECT = "音声覚書"
+
+    // A word's times are estimates until kxkb has true word timing: a little before and after is played with it.
+    private const val PAD_BEFORE_MS = 40
+    private const val PAD_AFTER_MS = 60
+    const val PIECE = "piece"   // what [looping] holds while a piece loops
+
+    class Word(
+        val id: String, val text: String, val recognized: String, val mark: String, val alternatives: List<String>,
+        val piece: Int, val startMs: Int, val endMs: Int, val timing: String,
+    ) {
+        val doubtful get() = mark == "low_confidence" || mark == "unknown_word"
+        val corrected get() = mark == "replaced" || mark == "corrected"
+    }
+
+    class Piece(val startMs: Int, val endMs: Int)
+    class Status(val text: String, val error: Boolean)
+    enum class Phase { IDLE, DECODING, READY }
+
+    /** The file in the player has no picture (a cover does not count). */
+    var audio by mutableStateOf(false); private set
+    var phase by mutableStateOf(Phase.IDLE); private set
+    var progress by mutableStateOf(0); private set
+    var words by mutableStateOf<List<Word>>(emptyList()); private set
+    var pieces by mutableStateOf<List<Piece>>(emptyList()); private set
+    var utterance by mutableStateOf<String?>(null); private set
+    var busy by mutableStateOf(false); private set
+    var status by mutableStateOf<Status?>(null); private set
+
+    /** The word the playhead is in. */
+    var lit by mutableStateOf<String?>(null); private set
+    /** The word that loops, or [PIECE]. */
+    var looping by mutableStateOf<String?>(null); private set
+    /** The word opened for correction. */
+    var open by mutableStateOf<String?>(null)
+
+    var stopAtWord by mutableStateOf(false); private set
+    var replay by mutableStateOf(false); private set
+
+    private var text = ""
+    private var revision = 0
+    private var file: String? = null      // what mpv plays; a new one ends the transcription shown
+    private var path: String? = null      // a real path, for kxkb and for the task
+    private var uri: Uri? = null          // otherwise: what the file is opened from
+    private var reply = false
+    private var stopAt: Double? = null    // seconds; playback halts when the playhead passes it
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var work: Job? = null
+    private var ticker: Job? = null
+
+    // ---- the file ---------------------------------------------------------------------------
+
+    /** After mpv has loaded a file: is it sound alone, and where does it come from. */
+    fun fileLoaded(intent: Intent?) {
+        val count = MPVLib.getPropertyInt("track-list/count") ?: 0
+        var sound = false
+        var picture = false
+        for (i in 0 until count) {
+            when (MPVLib.getPropertyString("track-list/$i/type")) {
+                "audio" -> sound = true
+                "video" -> if (MPVLib.getPropertyBoolean("track-list/$i/albumart") != true) picture = true
+            }
+        }
+        val now = MPVLib.getPropertyString("path")
+        if (now != file) forget()
+        file = now
+        path = when {
+            now == null -> null
+            now.startsWith("/") -> now
+            now.startsWith("file://") -> Uri.parse(now).path
+            else -> null
+        }
+        uri = intent?.data
+        if (path == null && uri?.scheme == "file") path = uri?.path
+        reply = intent?.getBooleanExtra(EXTRA_REPLY, false) == true
+        audio = sound && !picture
+        // Words are a fraction of a second long: every seek lands exactly, at any length of file.
+        if (audio) MPVLib.setPropertyString("hr-seek", "yes")
+    }
+
+    /** The player closes. */
+    fun leave() {
+        forget()
+        audio = false
+        file = null
+    }
+
+    private fun forget() {
+        work?.cancel(); work = null
+        ticker?.cancel(); ticker = null
+        if (looping != null) runCatching { clearLoop() }
+        phase = Phase.IDLE; progress = 0; words = emptyList(); pieces = emptyList(); utterance = null
+        busy = false; status = null; lit = null; open = null; stopAt = null; text = ""; revision = 0
+    }
+
+    // ---- kxkb -------------------------------------------------------------------------------
+
+    private fun call(context: Context, door: Uri, method: String, extras: Bundle): Bundle? =
+        try { context.contentResolver.call(door, method, null, extras) } catch (e: Exception) { null }
+
+    private fun say(context: Context, result: String?) {
+        val id = when {
+            result == null -> R.string.sk_voice_err_unavailable
+            result.startsWith("ERR:locked") -> R.string.sk_voice_err_locked
+            result.startsWith("ERR:no_model") -> R.string.sk_voice_err_no_model
+            result.startsWith("ERR:unreadable") -> R.string.sk_voice_err_unreadable
+            result.startsWith("ERR:format") -> R.string.sk_voice_err_format
+            result.startsWith("ERR:stale") -> R.string.sk_voice_err_stale
+            else -> 0
+        }
+        status = Status(if (id != 0) context.getString(id) else context.getString(R.string.sk_voice_err_other, result), true)
+    }
+
+    private fun ok(bundle: Bundle?) = bundle?.getString("result")?.startsWith("OK") == true
+
+    /** Takes the text and the words as kxkb gives them; they are never put together here. */
+    private fun take(bundle: Bundle) {
+        revision = bundle.getInt("revision", revision)
+        text = bundle.getString("text") ?: text
+        bundle.getString("words")?.let { words = parseWords(it) }
+        bundle.getString("pieces")?.let { json ->
+            val array = JSONArray(json)
+            pieces = List(array.length()) { i -> array.getJSONObject(i).let { Piece(it.optInt("start_ms"), it.optInt("end_ms")) } }
+        }
+        if (open != null && words.none { it.id == open }) open = null
+        if (looping != null && looping != PIECE && words.none { it.id == looping }) clearLoop()
+    }
+
+    private fun parseWords(json: String): List<Word> {
+        val array = JSONArray(json)
+        return List(array.length()) { i ->
+            val o = array.getJSONObject(i)
+            val alternatives = o.optJSONArray("alternatives")
+            Word(
+                id = o.getString("id"), text = o.optString("text"), recognized = o.optString("recognized"), mark = o.optString("mark", "none"),
+                alternatives = if (alternatives == null) emptyList() else List(alternatives.length()) { alternatives.getString(it) },
+                piece = o.optInt("piece"), startMs = o.optInt("start_ms"), endMs = o.optInt("end_ms"), timing = o.optString("timing", "estimated"),
+            )
+        }
+    }
+
+    /** “Transcribe”: starts the decoding in kxkb, or finds the utterance of this file again, and waits for the words. */
+    fun transcribe(context: Context) {
+        if (busy || phase != Phase.IDLE) return
+        val app = context.applicationContext
+        busy = true; status = null
+        work = scope.launch {
+            val started = withContext(Dispatchers.IO) {
+                val extras = Bundle()
+                var descriptor: ParcelFileDescriptor? = null
+                try {
+                    val real = path
+                    if (real != null) extras.putString("path", real)
+                    else {
+                        descriptor = uri?.let { runCatching { app.contentResolver.openFileDescriptor(it, "r") }.getOrNull() }
+                            ?: return@withContext Bundle().apply { putString("result", "no_file") }
+                        extras.putParcelable("fd", descriptor)
+                    }
+                    (path ?: uri?.lastPathSegment)?.substringAfterLast('/')?.let { extras.putString("name", it) }
+                    call(app, KXKB, "voice_transcribe", extras)
+                } finally {
+                    runCatching { descriptor?.close() }
+                }
+            }
+            val id = started?.getString("utterance")
+            if (started?.getString("result") == "no_file") {
+                status = Status(app.getString(R.string.sk_voice_err_no_file), true); busy = false; return@launch
+            }
+            if (!ok(started) || id == null) { say(app, started?.getString("result")); busy = false; return@launch }
+            utterance = id
+            phase = Phase.DECODING
+            busy = false
+            while (isActive) {
+                val now = withContext(Dispatchers.IO) { call(app, KXKB, "voice_status", Bundle().apply { putString("utterance", id) }) }
+                if (!ok(now)) { say(app, now?.getString("result")); phase = Phase.IDLE; return@launch }
+                when (now!!.getString("state")) {
+                    "done" -> { take(now); phase = Phase.READY; follow(); return@launch }
+                    "failed" -> { status = Status(app.getString(R.string.sk_voice_err_failed), true); phase = Phase.IDLE; return@launch }
+                    else -> progress = now.getInt("progress", 0)
+                }
+                delay(1000)
+            }
+        }
+    }
+
+    /** One operation of the contract's section 3 on the words; the answer replaces everything shown. */
+    fun correct(context: Context, op: String, fill: Bundle.() -> Unit) {
+        val id = utterance ?: return
+        if (busy) return
+        val app = context.applicationContext
+        busy = true; status = null
+        scope.launch {
+            val extras = Bundle().apply { putString("utterance", id); putInt("revision", revision); putString("op", op); fill() }
+            val answer = withContext(Dispatchers.IO) { call(app, KXKB, "voice_correct", extras) }
+            val result = answer?.getString("result")
+            when {
+                ok(answer) -> { take(answer!!); open = null }
+                result?.startsWith("ERR:stale") == true -> { take(answer); say(app, result) }
+                else -> say(app, result)
+            }
+            busy = false
+        }
+    }
+
+    /** “Save”: the remaining words are accepted in kxkb, and — where the caller asked — the text goes to 自由作業盤's one task. */
+    fun save(context: Context) {
+        val id = utterance ?: return
+        if (busy) return
+        val app = context.applicationContext
+        busy = true; status = null
+        scope.launch {
+            val accepted = withContext(Dispatchers.IO) { call(app, KXKB, "voice_accept", Bundle().apply { putString("utterance", id) }) }
+            if (!ok(accepted)) { say(app, accepted?.getString("result")); busy = false; return@launch }
+            take(accepted!!)
+            if (!reply) { status = Status(app.getString(R.string.sk_voice_saved), false); busy = false; return@launch }
+            val extras = Bundle().apply {
+                putString("task", TASK); putString("project", PROJECT)
+                putString("audio", path ?: uri?.toString() ?: ""); putString("text", text)
+            }
+            val result = withContext(Dispatchers.IO) { call(app, JIYU, "run_task", extras) }?.getString("result")
+            status = when {
+                result?.startsWith("OK:running") == true -> Status(app.getString(R.string.sk_voice_sent), false)
+                result?.startsWith("OK") == true -> Status(app.getString(R.string.sk_voice_saved), false)
+                else -> Status(app.getString(R.string.sk_voice_err_task, result ?: "—"), true)
+            }
+            busy = false
+        }
+    }
+
+    // ---- playing ----------------------------------------------------------------------------
+
+    /** Lights the word under the playhead, and halts playback where “stop at word” asked for it. */
+    private fun follow() {
+        ticker?.cancel()
+        ticker = scope.launch(Dispatchers.Default) {
+            while (isActive) {
+                val at = MPVLib.getPropertyDouble("time-pos")
+                if (at != null) {
+                    val ms = (at * 1000).toInt()
+                    lit = words.firstOrNull { ms >= it.startMs && ms < it.endMs }?.id
+                    val halt = stopAt
+                    if (halt != null && at >= halt) {
+                        stopAt = null
+                        MPVLib.setPropertyBoolean("pause", true)
+                    }
+                }
+                delay(20)
+            }
+        }
+    }
+
+    private fun seek(seconds: Double) = MPVLib.command("seek", String.format(Locale.ROOT, "%.3f", seconds), "absolute+exact")
+
+    private fun clearLoop() {
+        looping = null
+        MPVLib.setPropertyString("ab-loop-a", "no")
+        MPVLib.setPropertyString("ab-loop-b", "no")
+    }
+
+    private fun span(key: String, fromMs: Int, toMs: Int, play: () -> Unit) {
+        if (looping == key) { clearLoop(); return }
+        if (looping != null) clearLoop()
+        val from = fromMs.coerceAtLeast(0) / 1000.0
+        val to = toMs / 1000.0
+        stopAt = null
+        if (replay) {
+            MPVLib.setPropertyDouble("ab-loop-a", from)
+            MPVLib.setPropertyDouble("ab-loop-b", to)
+            looping = key
+        } else if (stopAtWord || key == PIECE) stopAt = to
+        seek(from)
+        play()
+    }
+
+    /** A tap on a word: plays from it; with “replay” it loops until tapped again, with “stop at word” it halts at its end. */
+    fun playWord(word: Word, play: () -> Unit) = span(word.id, word.startMs - PAD_BEFORE_MS, word.endMs + PAD_AFTER_MS, play)
+
+    /** “Replay piece”: the piece under the playhead from its start to its end — its times are exact. */
+    fun playPiece(play: () -> Unit) {
+        val ms = ((MPVLib.getPropertyDouble("time-pos") ?: 0.0) * 1000).toInt()
+        val piece = pieces.firstOrNull { ms >= it.startMs && ms < it.endMs } ?: pieces.lastOrNull { ms >= it.startMs } ?: pieces.firstOrNull() ?: return
+        span(PIECE, piece.startMs, piece.endMs, play)
+    }
+
+    /** The playhead in ms, as the proposed boundary of a split or an insertion. */
+    fun playheadMs(): Int? = MPVLib.getPropertyDouble("time-pos")?.let { (it * 1000).toInt() }
+
+    // The two switch each other off: a word that loops never stops.
+    fun switchStop(on: Boolean) { stopAtWord = on; if (on) { replay = false; if (looping != null) clearLoop() } else stopAt = null }
+    fun switchReplay(on: Boolean) { replay = on; if (on) { stopAtWord = false; stopAt = null } else if (looping != null) clearLoop() }
+}

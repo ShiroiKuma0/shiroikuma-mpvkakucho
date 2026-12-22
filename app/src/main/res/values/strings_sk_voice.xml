@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 白い熊 音声覚書: the transcription panel of a file without a picture. -->
+    <string name="sk_voice_transcribe">Transcribe</string>
+    <string name="sk_voice_transcribing">Transcribing… %1$d %%</string>
+    <string name="sk_voice_save">Save</string>
+    <string name="sk_voice_replay_piece">Replay piece</string>
+    <string name="sk_voice_stop_at_word">Stop at word</string>
+    <string name="sk_voice_replay">Replay</string>
+    <string name="sk_voice_hint">“Transcribe” has 白い熊 kxkb turn this recording into text. Tap a word to play from it; hold a word to correct it.</string>
+    <string name="sk_voice_recognized">Recognised: %1$s</string>
+    <string name="sk_voice_field_hint">The right word</string>
+    <string name="sk_voice_field_note">To split, write the two words with a space between them. To insert, write the new word.</string>
+    <string name="sk_voice_op_replace">Replace</string>
+    <string name="sk_voice_op_accept">Right as it is</string>
+    <string name="sk_voice_op_split">Split in two</string>
+    <string name="sk_voice_op_merge">Join with the next</string>
+    <string name="sk_voice_op_insert_before">Insert before</string>
+    <string name="sk_voice_op_insert_after">Insert after</string>
+    <string name="sk_voice_op_delete">Delete</string>
+    <string name="sk_voice_op_close">Close</string>
+    <string name="sk_voice_saved">Saved.</string>
+    <string name="sk_voice_sent">Sent.</string>
+    <string name="sk_voice_err_unavailable">白い熊 kxkb on this phone does not transcribe yet.</string>
+    <string name="sk_voice_err_locked">Unlock the phone once, then try again.</string>
+    <string name="sk_voice_err_no_model">白い熊 kxkb has no recognition model for this language.</string>
+    <string name="sk_voice_err_unreadable">白い熊 kxkb cannot read this file.</string>
+    <string name="sk_voice_err_format">Only 16 kHz mono WAV recordings can be transcribed.</string>
+    <string name="sk_voice_err_failed">The transcription failed.</string>
+    <string name="sk_voice_err_stale">The text was changed elsewhere and is shown as it stands now. Try again.</string>
+    <string name="sk_voice_err_other">Failed: %1$s</string>
+    <string name="sk_voice_err_task">白い熊 自由作業盤 did not take the text: %1$s</string>
+    <string name="sk_voice_err_no_file">This file cannot be handed to 白い熊 kxkb.</string>
+</resources>

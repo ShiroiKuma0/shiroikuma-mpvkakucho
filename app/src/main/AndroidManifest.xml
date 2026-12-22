@@ -38,6 +38,7 @@
     <queries>
         <package android:name="shiroikuma.oyokanri" />
         <package android:name="shiroikuma.jiyusagyoban" />
+        <package android:name="shiroikuma.kxkb" />
     </queries>
 
     <application

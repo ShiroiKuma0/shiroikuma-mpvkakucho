@@ -306,7 +306,8 @@ class PlayerViewModel(
         if (videoDuration > 0) {
           // Use precise seeking for videos shorter than 2 minutes, or if AB loop is active, or if preference is enabled
           val isLoopActive = loopA != null || loopB != null
-          val shouldUsePreciseSeeking = playerPreferences.usePreciseSeeking.get() || videoDuration < 120 || isLoopActive
+          val shouldUsePreciseSeeking = playerPreferences.usePreciseSeeking.get() || videoDuration < 120 || isLoopActive ||
+            app.marlboroadvance.mpvex.shiroikuma.voice.VoiceSession.audio
           
           // Update hr-seek settings dynamically
           MPVLib.setPropertyString("hr-seek", if (shouldUsePreciseSeeking) "yes" else "no")
@@ -700,6 +701,10 @@ class PlayerViewModel(
     viewModelScope.launch(Dispatchers.IO) {
       val isPaused = MPVLib.getPropertyBoolean("pause") ?: false
       if (isPaused) {
+        // shiroikuma fork: a file without a picture stays open at its end; play starts it again.
+        if (app.marlboroadvance.mpvex.shiroikuma.voice.VoiceSession.audio && MPVLib.getPropertyBoolean("eof-reached") == true) {
+          MPVLib.command("seek", "0", "absolute")
+        }
         // We are about to unpause, so request focus
         withContext(Dispatchers.Main) { host.requestAudioFocus() }
         MPVLib.setPropertyBoolean("pause", false)
