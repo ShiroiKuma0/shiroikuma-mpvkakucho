@@ -4,6 +4,50 @@ Changes this fork makes on top of stock [mpvEx](https://github.com/marlboro-adva
 on top. Each release has our own changes under “白い熊 mpv拡張” and upstream’s notes for what that
 release newly contains under “Upstream mpvEx”.
 
+## 3.0.3+000 — 2026-12-22
+
+### 白い熊 mpv拡張
+
+- **“Stop at word” and the “Replay” switch are gone.** The times of a word are estimates —
+  白い熊 kxkb’s recogniser gives none, so the words are spread over their phrase by their
+  lengths — and are off by a few hundred milliseconds; a stop or a loop on such a time is never
+  sharp. Measured on a memo: the seek itself is exact to the sample and the stop at most 20 ms
+  late, so the imprecision is neither mpv’s nor the WAV’s.
+- **A tap on a word plays from about there** — from 0.3 s before the word’s time, so that a
+  rough time does not cut its beginning — and goes on.
+- **“Replay phrase” stays**: a phrase’s start and end come from the recogniser’s own marks and
+  are exact.
+- **The correction of a word shows its times as kxkb gives them**: start and end in seconds,
+  whether they are estimated, set by you or exact, and the span of its phrase.
+- **Room between the panel and the play button**: the panel’s lower frame no longer touches it.
+
+### Upstream mpvEx
+
+Nothing new: the base is unchanged, upstream `2afbe2fd` (tag `v1.3.1`).
+
+## 3.0.2+000 — 2026-12-22
+
+### 白い熊 mpv拡張
+
+- **“Stop at word” halts at the end of every word**, however playback was started — the play
+  button, a tap on a word, the seek bar. Play then goes on to the end of the next word. Until
+  now only a tapped word halted at its end, and Play ran through to the end of the file. A word
+  that loops and “Replay phrase” are not interrupted.
+- **The two switches are easy to hit.** The whole row with its label is the target, at least
+  52 dp high, with the full-size switch and room around it.
+- **A text that comes back as one piece says so.** 白い熊 kxkb gives Japanese as one piece, so a
+  short memo is one word with nothing to tap; the panel now explains that in orange and says
+  that a long press corrects the text.
+- **A file that is transcribed already shows its words when it opens — any sound file, not only
+  a memo opened from Emacs.** The panel asks 白い熊 kxkb with `find_only`, which only looks:
+  nothing is decoded and nothing is kept, so a piece of music stays untouched and shows
+  “Transcribe” as before. The question is sent only to kxkb 1.3.1+001 (version code 640423) or
+  newer; an older one would ignore it and decode.
+
+### Upstream mpvEx
+
+Nothing new: the base is unchanged, upstream `2afbe2fd` (tag `v1.3.1`).
+
 ## 3.0.1+000 — 2026-12-22
 
 ### 白い熊 mpv拡張

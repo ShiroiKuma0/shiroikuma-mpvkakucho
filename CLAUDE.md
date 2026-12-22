@@ -245,7 +245,7 @@ seek bar, and the panel where the picture would be.
 | File | Role |
 | --- | --- |
 | `VoiceSession.kt` | The one transcription: state for the panel, the calls to kxkb and 自由作業盤, playing a word or a piece |
-| `VoicePanel.kt` | The panel: “Transcribe” / “Save”, “Replay piece”, the two switches, the words, the correction of a word |
+| `VoicePanel.kt` | The panel: the heading with the counts, the transcription as a running text, and under a line the legend, “Transcribe” / “Save to Emacs”, “Replay phrase” and the result; the correction of a word |
 
 The contracts are in `~/git/shiroikuma-jiyusagyoban/docs/`:
 `sister-app-contract-kxkb-voice-transcribe.md`, `sister-app-contract-run-task.md` (section 3) and
@@ -256,9 +256,16 @@ The contracts are in `~/git/shiroikuma-jiyusagyoban/docs/`:
 - **The intent never names a task.** `PlayerActivity` is exported; the extra
   `shiroikuma.mpvkakucho.extra.TRANSCRIPT_REPLY` is a yes / no, and the task that gets the text is
   fixed in `VoiceSession`.
-- A tap on a word plays from it (and ends its loop); a long press opens the correction, nothing
-  else. “Stop at word” and “Replay” switch each other off. Word times are estimates
-  (`timing`), so a word is played with 40 ms before and 60 ms after; pieces are exact.
+- A tap on a word plays from about it — 300 ms before, and on; a long press opens the correction,
+  nothing else. **Nothing stops or loops at a word** (白い熊, 2026-12-22: “Stop at word” and the
+  “Replay” switch were dropped): word times are estimates (`timing`), spread over the phrase by the
+  words' lengths and off by a few hundred ms. Pieces (phrases) are exact, so “Replay phrase” stays;
+  the correction shows the word's and its phrase's times as kxkb gives them.
+- A memo launched with `TRANSCRIPT_REPLY` is asked for at once (`voice_transcribe`); any other sound
+  file is only asked about with `find_only`, and only where kxkb's version code is at least
+  640423 — an older kxkb ignores the extra and decodes.
+- **No pill in a row that scrolls sideways**: it loses its label there (3.0.0). The actions stand
+  in a `FlowRow`.
 - The correction stands above the words (beside them from 840 dp), so the keyboard never covers
   it; its field carries `privateImeOptions` = `shiroikuma.kxkb.voice=<utterance>:<word id>`.
 

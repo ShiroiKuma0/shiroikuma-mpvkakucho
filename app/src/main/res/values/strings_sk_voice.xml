@@ -4,9 +4,7 @@
     <string name="sk_voice_transcribe">Transcribe</string>
     <string name="sk_voice_transcribing">Transcribing… %1$d %%</string>
     <string name="sk_voice_replay_piece">Replay phrase</string>
-    <string name="sk_voice_stop_at_word">Stop at word</string>
-    <string name="sk_voice_replay">Replay</string>
-    <string name="sk_voice_hint">“Transcribe” has 白い熊 kxkb turn this recording into text. Tap a word to play from it; hold a word to correct it.</string>
+    <string name="sk_voice_hint">“Transcribe” has 白い熊 kxkb turn this recording into text. Tap a word to play from about there; hold a word to correct it.</string>
     <string name="sk_voice_recognized">Recognised: %1$s</string>
     <string name="sk_voice_field_hint">The right word</string>
     <string name="sk_voice_field_note">To split, write the two words with a space between them. To insert, write the new word.</string>
@@ -31,7 +29,13 @@
     <string name="sk_voice_legend_playing">being played</string>
     <string name="sk_voice_legend_corrected">corrected</string>
     <string name="sk_voice_legend_doubtful">doubtful</string>
-    <string name="sk_voice_legend_taps">Tap: play from the word · hold: correct it</string>
+    <string name="sk_voice_legend_taps">Tap: play from about the word · hold: correct it</string>
+    <string name="sk_voice_one_piece">白い熊 kxkb gives this language as one piece, so there are no single words to tap yet. Hold the text to correct it.</string>
+    <string name="sk_voice_times">%1$s–%2$s s · %3$s · phrase %4$s–%5$s s</string>
+    <string name="sk_voice_times_word">%1$s–%2$s s · %3$s</string>
+    <string name="sk_voice_timing_estimated">estimated</string>
+    <string name="sk_voice_timing_set">set by you</string>
+    <string name="sk_voice_timing_exact">exact</string>
     <string name="sk_voice_err_unavailable">白い熊 kxkb on this phone does not transcribe yet.</string>
     <string name="sk_voice_err_locked">Unlock the phone once, then try again.</string>
     <string name="sk_voice_err_no_model">白い熊 kxkb has no recognition model for this language.</string>

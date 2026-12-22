@@ -38,11 +38,14 @@ object VoiceSession {
     private val JIYU: Uri = Uri.parse("content://shiroikuma.jiyusagyoban.automation")
     private const val TASK = "音声覚書 転写更新 -- [20][877]"
     private const val PROJECT = "音声覚書"
+    // 白い熊 kxkb from this version code on only LOOKS when asked with `find_only` (section 9 of the
+    // contract). An older one ignores the extra and decodes — so it is never sent to one.
+    private const val KXKB_FIND_ONLY = 640423L
 
-    // A word's times are estimates until kxkb has true word timing: a little before and after is played with it.
-    private const val PAD_BEFORE_MS = 40
-    private const val PAD_AFTER_MS = 60
-    const val PIECE = "piece"   // what [looping] holds while a piece loops
+    // A word's times are estimates — spread over its phrase by the words' lengths, off by a few
+    // hundred ms — so a tap plays from a little before the word, and nothing stops or loops at one.
+    // A phrase's times are exact.
+    private const val LEAD_MS = 300
 
     class Word(
         val id: String, val text: String, val recognized: String, val mark: String, val alternatives: List<String>,
@@ -68,13 +71,9 @@ object VoiceSession {
 
     /** The word the playhead is in. */
     var lit by mutableStateOf<String?>(null); private set
-    /** The word that loops, or [PIECE]. */
-    var looping by mutableStateOf<String?>(null); private set
     /** The word opened for correction. */
     var open by mutableStateOf<String?>(null)
 
-    var stopAtWord by mutableStateOf(false); private set
-    var replay by mutableStateOf(false); private set
 
     private var text = ""
     private var revision = 0
@@ -131,10 +130,12 @@ object VoiceSession {
         file = null
     }
 
+    /** The whole text came back as one word, though it is longer than a word: kxkb cannot divide this language yet. */
+    val onePiece get() = words.size == 1 && words[0].text.trim().let { it.length >= 4 && it.none(Char::isWhitespace) }
+
     private fun forget() {
         work?.cancel(); work = null
         ticker?.cancel(); ticker = null
-        if (looping != null) runCatching { clearLoop() }
         phase = Phase.IDLE; progress = 0; words = emptyList(); pieces = emptyList(); utterance = null
         busy = false; status = null; lit = null; open = null; stopAt = null; text = ""; revision = 0
     }
@@ -174,7 +175,6 @@ object VoiceSession {
             pieces = List(array.length()) { i -> array.getJSONObject(i).let { Piece(it.optInt("start_ms"), it.optInt("end_ms")) } }
         }
         if (open != null && words.none { it.id == open }) open = null
-        if (looping != null && looping != PIECE && words.none { it.id == looping }) clearLoop()
     }
 
     private fun parseWords(json: String): List<Word> {
@@ -190,8 +190,22 @@ object VoiceSession {
         }
     }
 
+    private fun kxkbLooks(app: Context): Boolean = runCatching {
+        val info = app.packageManager.getPackageInfo("shiroikuma.kxkb", 0)
+        (if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()) >= KXKB_FIND_ONLY
+    }.getOrDefault(false)
+
+    /**
+     * After a file has loaded: is it transcribed already? Only asks — nothing is decoded, nothing
+     * kept —, so it is asked about every sound file. Silent where there is nothing, or where kxkb
+     * is too old to only look.
+     */
+    fun find(context: Context) {
+        if (kxkbLooks(context.applicationContext)) transcribe(context, findOnly = true)
+    }
+
     /** “Transcribe”: starts the decoding in kxkb, or finds the utterance of this file again, and waits for the words. */
-    fun transcribe(context: Context) {
+    fun transcribe(context: Context, findOnly: Boolean = false) {
         if (busy || phase != Phase.IDLE) return
         val app = context.applicationContext
         busy = true; status = null
@@ -208,12 +222,15 @@ object VoiceSession {
                         extras.putParcelable("fd", descriptor)
                     }
                     (path ?: uri?.lastPathSegment)?.substringAfterLast('/')?.let { extras.putString("name", it) }
+                    if (findOnly) extras.putBoolean("find_only", true)
                     call(app, KXKB, "voice_transcribe", extras)
                 } finally {
                     runCatching { descriptor?.close() }
                 }
             }
             val id = started?.getString("utterance")
+            // Only looking: no transcription, or no answer, leaves the panel as it is — no error for a piece of music.
+            if (findOnly && (!ok(started) || id == null)) { busy = false; return@launch }
             if (started?.getString("result") == "no_file") {
                 status = Status(app.getString(R.string.sk_voice_err_no_file), true); busy = false; return@launch
             }
@@ -300,8 +317,8 @@ object VoiceSession {
                     val halt = stopAt
                     if (halt != null) {
                         // A seek takes a moment: until it has landed the playhead still shows the old
-                        // place, which may lie behind the end of the word. So the stop counts only
-                        // once the playhead has been seen inside the word.
+                        // place, which may lie behind the end of the phrase. So the stop counts only
+                        // once the playhead has been seen inside the phrase.
                         if (!stopArmed) { if (at >= stopFrom - 0.05 && at < halt) stopArmed = true }
                         else if (at >= halt) {
                             stopAt = null
@@ -316,41 +333,23 @@ object VoiceSession {
 
     private fun seek(seconds: Double) = MPVLib.command("seek", String.format(Locale.ROOT, "%.3f", seconds), "absolute+exact")
 
-    private fun clearLoop() {
-        looping = null
-        MPVLib.setPropertyString("ab-loop-a", "no")
-        MPVLib.setPropertyString("ab-loop-b", "no")
+    /** A tap on a word: plays from it — from a little before it, its time being an estimate — and goes on. */
+    fun playWord(word: Word, play: () -> Unit) {
+        stopAt = null
+        seek((word.startMs - LEAD_MS).coerceAtLeast(0) / 1000.0)
+        play()
     }
 
-    private fun span(key: String, fromMs: Int, toMs: Int, play: () -> Unit) {
-        if (looping == key) { clearLoop(); return }
-        if (looping != null) clearLoop()
-        val from = fromMs.coerceAtLeast(0) / 1000.0
-        val to = toMs / 1000.0
-        stopAt = null
-        if (replay) {
-            MPVLib.setPropertyDouble("ab-loop-a", from)
-            MPVLib.setPropertyDouble("ab-loop-b", to)
-            looping = key
-        } else if (stopAtWord || key == PIECE) { stopArmed = false; stopFrom = from; stopAt = to }
+    /** “Replay phrase”: the phrase under the playhead from its start to its end, where it halts — its times are exact. */
+    fun playPiece(play: () -> Unit) {
+        val ms = ((MPVLib.getPropertyDouble("time-pos") ?: 0.0) * 1000).toInt()
+        val piece = pieces.firstOrNull { ms >= it.startMs && ms < it.endMs } ?: pieces.lastOrNull { ms >= it.startMs } ?: pieces.firstOrNull() ?: return
+        val from = piece.startMs.coerceAtLeast(0) / 1000.0
+        stopArmed = false; stopFrom = from; stopAt = piece.endMs / 1000.0
         seek(from)
         play()
     }
 
-    /** A tap on a word: plays from it; with “replay” it loops until tapped again, with “stop at word” it halts at its end. */
-    fun playWord(word: Word, play: () -> Unit) = span(word.id, word.startMs - PAD_BEFORE_MS, word.endMs + PAD_AFTER_MS, play)
-
-    /** “Replay piece”: the piece under the playhead from its start to its end — its times are exact. */
-    fun playPiece(play: () -> Unit) {
-        val ms = ((MPVLib.getPropertyDouble("time-pos") ?: 0.0) * 1000).toInt()
-        val piece = pieces.firstOrNull { ms >= it.startMs && ms < it.endMs } ?: pieces.lastOrNull { ms >= it.startMs } ?: pieces.firstOrNull() ?: return
-        span(PIECE, piece.startMs, piece.endMs, play)
-    }
-
     /** The playhead in ms, as the proposed boundary of a split or an insertion. */
     fun playheadMs(): Int? = MPVLib.getPropertyDouble("time-pos")?.let { (it * 1000).toInt() }
-
-    // The two switch each other off: a word that loops never stops.
-    fun switchStop(on: Boolean) { stopAtWord = on; if (on) { replay = false; if (looping != null) clearLoop() } else stopAt = null }
-    fun switchReplay(on: Boolean) { replay = on; if (on) { stopAtWord = false; stopAt = null } else if (looping != null) clearLoop() }
 }

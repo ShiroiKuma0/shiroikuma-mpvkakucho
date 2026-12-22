@@ -75,7 +75,6 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkPill
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkSize
-import app.marlboroadvance.mpvex.shiroikuma.sk.SkSwitch
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 import app.marlboroadvance.mpvex.shiroikuma.sk.skPillShape
 import app.marlboroadvance.mpvex.shiroikuma.sk.skPillWidth
@@ -92,7 +91,7 @@ import app.marlboroadvance.mpvex.ui.player.Sheets
 // keyboard never covers it.
 
 private val CLEAR_TOP = 64.dp       // the row of buttons at the top
-private val CLEAR_BOTTOM = 150.dp   // the seek bar, the play button and the rows of buttons over it
+private val CLEAR_BOTTOM = 164.dp   // the seek bar, the play button and the rows of buttons over it, and room above the play button
 private val WIDE = 840.dp           // from here the correction is a column at the right
 
 @Composable
@@ -100,8 +99,9 @@ fun VoicePanel(viewModel: PlayerViewModel) {
     if (!VoiceSession.audio) return
     val context = LocalContext.current
     // A memo opened from Emacs is transcribed already: its words are asked for at once. Any other
-    // sound file waits for “Transcribe” — a piece of music is not handed to kxkb unasked.
-    LaunchedEffect(VoiceSession.loaded) { if (VoiceSession.reply) VoiceSession.transcribe(context) }
+    // sound file is only asked about (a kxkb that can only look), and otherwise waits for
+    // “Transcribe” — a piece of music is not handed to kxkb for decoding unasked.
+    LaunchedEffect(VoiceSession.loaded) { if (VoiceSession.reply) VoiceSession.transcribe(context) else VoiceSession.find(context) }
     val sheet by viewModel.sheetShown.collectAsState()
     val side by viewModel.panelShown.collectAsState()
     val locked by viewModel.areControlsLocked.collectAsState()
@@ -181,7 +181,7 @@ private fun Words(viewModel: PlayerViewModel, modifier: Modifier) {
         VoiceSession.words.forEach { word ->
             key(word.id) {
                 WordText(
-                    word, lit = word.id == VoiceSession.lit, looping = word.id == VoiceSession.looping, open = word.id == VoiceSession.open,
+                    word, lit = word.id == VoiceSession.lit, open = word.id == VoiceSession.open,
                     onTap = { VoiceSession.playWord(word) { viewModel.unpause() } },
                     onHold = { VoiceSession.open = word.id },
                 )
@@ -191,20 +191,20 @@ private fun Words(viewModel: PlayerViewModel, modifier: Modifier) {
 }
 
 /**
- * A word of the text. The one being played (or looping, or open) stands in the thick pill frame; a
+ * A word of the text. The one being played (or open) stands in the thick pill frame; a
  * word 白い熊 has corrected is green and underlined; a doubtful one is orange over a dashed line.
  * The weight of the letters never changes, so the lines do not move while the text is played.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun WordText(word: VoiceSession.Word, lit: Boolean, looping: Boolean, open: Boolean, onTap: () -> Unit, onHold: () -> Unit) {
+private fun WordText(word: VoiceSession.Word, lit: Boolean, open: Boolean, onTap: () -> Unit, onHold: () -> Unit) {
     val shape = skPillShape()
-    val strong = lit || looping || open
+    val strong = lit || open
     val ink = SkUi.color(when { word.corrected -> SkRole.ICON_CALL; word.doubtful -> SkRole.ICON_SHARE; else -> SkRole.PANEL_TEXT })
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(lit) { if (lit) runCatching { view.bringIntoView() } }
     Text(
-        (if (looping) "↻ " else "") + word.text, color = ink, fontSize = (SkUi.size(SkSize.LABEL_SIZE) + 6).sp,
+        word.text, color = ink, fontSize = (SkUi.size(SkSize.LABEL_SIZE) + 6).sp,
         modifier = Modifier.bringIntoViewRequester(view).clip(shape)
             .border(skPillWidth(true), if (strong) SkUi.color(SkRole.PILL_FRAME) else Color.Transparent, shape)
             .drawBehind {
@@ -220,7 +220,7 @@ private fun WordText(word: VoiceSession.Word, lit: Boolean, looping: Boolean, op
 }
 
 /**
- * Under the text: what the marks mean, the two switches, the actions with their names, and what
+ * Under the text: what the marks mean, the actions with their names, and what
  * became of the text. With a word open ([short]) the legend and the note give their room to it.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -229,18 +229,20 @@ private fun Foot(viewModel: PlayerViewModel, short: Boolean) {
     val context = LocalContext.current
     Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(SkUi.color(SkRole.PANEL_FRAME)))
+        if (has && VoiceSession.onePiece && !short) {
+            // Not “finished and nothing to do”: say why there is only one thing to tap.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.ErrorOutline, null, tint = SkUi.color(SkRole.ICON_SHARE), modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.sk_voice_one_piece), color = SkUi.color(SkRole.ICON_SHARE), fontSize = SkUi.size(SkSize.LABEL_SIZE).sp)
+            }
+        }
         if (has && !short) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Mark(Icons.Rounded.PlayArrow, SkRole.PANEL_TEXT, R.string.sk_voice_legend_playing)
                 Mark(Icons.Rounded.Edit, SkRole.ICON_CALL, R.string.sk_voice_legend_corrected)
                 Mark(Icons.Rounded.QuestionMark, SkRole.ICON_SHARE, R.string.sk_voice_legend_doubtful)
                 Mark(null, SkRole.TEXT_NOTE, R.string.sk_voice_legend_taps)
-            }
-        }
-        if (has) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Switch(stringResource(R.string.sk_voice_stop_at_word), VoiceSession.stopAtWord) { VoiceSession.switchStop(it) }
-                Switch(stringResource(R.string.sk_voice_replay), VoiceSession.replay) { VoiceSession.switchReplay(it) }
             }
         }
         // Never a row that scrolls sideways: a pill in one loses its label.
@@ -290,15 +292,6 @@ private fun Mark(icon: androidx.compose.ui.graphics.vector.ImageVector?, role: S
     }
 }
 
-@Composable
-private fun Switch(label: String, on: Boolean, set: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        SkSwitch(on, set, small = true)
-        Spacer(Modifier.width(6.dp))
-        Text(label, color = SkUi.color(SkRole.PANEL_TEXT), fontSize = SkUi.size(SkSize.LABEL_SIZE).sp, maxLines = 1)
-    }
-}
-
 /** One word, opened: kxkb's alternatives as pills, a field for anything else, and the five operations. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -323,6 +316,15 @@ private fun Correction(word: VoiceSession.Word, modifier: Modifier) {
         if (word.recognized.isNotEmpty() && word.recognized != word.text) {
             Text(stringResource(R.string.sk_voice_recognized, word.recognized), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = SkUi.size(SkSize.NOTE_SIZE).sp)
         }
+        // What kxkb gives as the word's time, and its phrase's: an estimate is not sharp, and this line says so.
+        val piece = VoiceSession.pieces.getOrNull(word.piece)
+        fun s(ms: Int) = String.format(java.util.Locale.ROOT, "%.2f", ms / 1000.0)
+        val timing = stringResource(when (word.timing) { "exact" -> R.string.sk_voice_timing_exact; "set" -> R.string.sk_voice_timing_set; else -> R.string.sk_voice_timing_estimated })
+        Text(
+            if (piece != null) stringResource(R.string.sk_voice_times, s(word.startMs), s(word.endMs), timing, s(piece.startMs), s(piece.endMs))
+            else stringResource(R.string.sk_voice_times_word, s(word.startMs), s(word.endMs), timing),
+            color = SkUi.color(SkRole.TEXT_NOTE), fontSize = SkUi.size(SkSize.NOTE_SIZE).sp,
+        )
         if (word.alternatives.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 word.alternatives.forEach { other ->
