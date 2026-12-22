@@ -14,7 +14,7 @@ settable, headless backup automation that survives a wiped phone, and restored c
 
 Installs **side-by-side** with mpvEx (app id `shiroikuma.mpvkakucho`).
 
-**📥 Latest release: [`3.0.0+000`](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases)
+**📥 Latest release: [`3.0.1+000`](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases)
 
 </div>
 
@@ -65,9 +65,11 @@ position.
 
 A file without a picture gets its own interface: the controls stay, the player stays open at the
 end, and where the picture would be stands a panel. “Transcribe” has 白い熊 kxkb turn the recording
-into text, shown as words — tap one to play from it, let it loop, or stop at its end. A long press
-opens a word for correction: the recogniser’s alternatives, or your own word; split, join, insert,
-delete. Every correction teaches the keyboard’s recogniser at once.
+into text, shown as a running text — tap a word to play from it, let it loop, or stop at its end.
+The word being played stands in a frame, a corrected one is green, a doubtful one orange. A long
+press opens a word for correction: the recogniser’s alternatives, or your own word; split, join,
+insert, delete. Every correction teaches the keyboard’s recogniser at once. A memo opened from
+Emacs has its words when the panel opens, and “Save to Emacs” files the corrected text there.
 
 ---
 

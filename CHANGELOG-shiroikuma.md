@@ -4,6 +4,58 @@ Changes this fork makes on top of stock [mpvEx](https://github.com/marlboro-adva
 on top. Each release has our own changes under “白い熊 mpv拡張” and upstream’s notes for what that
 release newly contains under “Upstream mpvEx”.
 
+## 3.0.1+000 — 2026-12-22
+
+### 白い熊 mpv拡張
+
+- **The transcription panel is reworked.** From top to bottom: the heading with the count of
+  words, corrected and doubtful ones; the transcription as a running text in large letters; and
+  under a line the legend of the marks, the two switches, the actions and what became of the
+  text.
+- **The words of a memo are there when the panel opens.** A memo opened from Emacs is asked for
+  from 白い熊 kxkb at once. Any other sound file keeps the explaining line and “Transcribe”, so
+  that a piece of music is not handed to kxkb unasked.
+- **The marks are told apart by colour and shape.** The word being played stands in the thick
+  pill frame, a word you corrected is green and underlined, a doubtful one is orange over a
+  dashed line. The letters keep their weight, so the lines do not move while the text is played.
+- **The actions say what they do.** In 3.0.0 “Save” and “Replay piece” stood in a row that
+  scrolls sideways and lost their labels there — two round frames with a small glyph. They are
+  now “Save to Emacs” (“Confirm in kxkb” for a file not opened from Emacs) and “Replay phrase”,
+  each with its icon, and a line says where the text goes: to 白い熊 自由作業盤, which files it in
+  Emacs under “転写”.
+- **What became of the text is readable**: “Saved to Emacs at 12:04.” in the size of a label,
+  green with a tick; an error in the warning colour.
+- **“Stop at word” stops.** The stop was checked against the place the playhead had before the
+  seek landed, so it fired at once and playback ran on. It now counts only once the playhead
+  has been seen inside the word.
+
+### Upstream mpvEx
+
+Nothing new: the base is unchanged, upstream `2afbe2fd` (tag `v1.3.1`).
+
+## 3.0.0+001 — 2026-12-22
+
+### 白い熊 mpv拡張
+
+- **Play works for a file without a picture.** The bottom-left row of buttons reaches across the
+  centre of the screen and lay over the play button, which stands there for sound alone, so no
+  tap reached it: after the end of a memo nothing started it again. The button now lies above
+  those rows. At the end Play starts the file from the beginning; after a seek back it plays
+  from there, and so does a tap on a word.
+- **Back returns to the app that opened the file.** Emacs opens a voice memo with `am start`,
+  which gives the player no referrer; Back — the arrow and the system’s — then showed our own
+  directory view. A launch that asks for the transcription, or a `VIEW` launch without a
+  referrer, now counts as one from outside.
+- **A recording with no speech** says so in the panel, and “Save” files no empty transcription.
+- **A refused correction** keeps the text as kxkb sends it with the refusal, and each refusal has
+  a message of its own: not decoded yet, words that are not neighbours, a text that does not
+  fit, a word that is gone, an operation kxkb does not know.
+- **A failed transcription** shows kxkb’s reason.
+
+### Upstream mpvEx
+
+Nothing new: the base is unchanged, upstream `2afbe2fd` (tag `v1.3.1`).
+
 ## 3.0.0+000 — 2026-12-22
 
 ### 白い熊 mpv拡張
