@@ -14,7 +14,7 @@ settable, headless backup automation that survives a wiped phone, and restored c
 
 Installs **side-by-side** with mpvEx (app id `shiroikuma.mpvkakucho`).
 
-**📥 Latest release: [`3.0.1+000`](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases)
+**📥 Latest release: [`3.0.4+002`](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases)
 
 </div>
 
@@ -65,11 +65,14 @@ position.
 
 A file without a picture gets its own interface: the controls stay, the player stays open at the
 end, and where the picture would be stands a panel. “Transcribe” has 白い熊 kxkb turn the recording
-into text, shown as a running text — tap a word to play from it, let it loop, or stop at its end.
-The word being played stands in a frame, a corrected one is green, a doubtful one orange. A long
+into text, shown as a running text — tap a word to play from about there, or let it loop. The
+word being played stands in a frame, a corrected one is green, a doubtful one orange. A long
 press opens a word for correction: the recogniser’s alternatives, or your own word; split, join,
-insert, delete. Every correction teaches the keyboard’s recogniser at once. A memo opened from
-Emacs has its words when the panel opens, and “Save to Emacs” files the corrected text there.
+insert, delete. Every correction teaches the keyboard’s recogniser at once. A file that is
+transcribed already has its words when the panel opens. A pill with a flag names the memo’s
+language and opens the menu of languages; “Transcribe again” decodes the memo anew in the one
+chosen. “Save to Emacs” files the corrected text there, and is thick only while there is
+something to save.
 
 ---
 
