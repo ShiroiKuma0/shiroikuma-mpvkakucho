@@ -43,7 +43,8 @@ object VoiceSession {
     private const val KXKB_FIND_ONLY = 640423L
 
     // A word's times are estimates — spread over its phrase by the words' lengths, off by a few
-    // hundred ms — so a tap plays from a little before the word, and nothing stops or loops at one.
+    // hundred ms — so a tap plays from a little before the word, and “Replay” loops it with as much
+    // room before and after. Nothing stops at a word.
     // A phrase's times are exact.
     private const val LEAD_MS = 300
 
@@ -71,6 +72,10 @@ object VoiceSession {
 
     /** The word the playhead is in. */
     var lit by mutableStateOf<String?>(null); private set
+    /** The word that loops (“Replay”). */
+    var looping by mutableStateOf<String?>(null); private set
+    /** “Replay”: a tap on a word loops it until it is tapped again. */
+    var replay by mutableStateOf(false); private set
     /** The word opened for correction. */
     var open by mutableStateOf<String?>(null)
 
@@ -134,6 +139,7 @@ object VoiceSession {
     val onePiece get() = words.size == 1 && words[0].text.trim().let { it.length >= 4 && it.none(Char::isWhitespace) }
 
     private fun forget() {
+        if (looping != null) runCatching { clearLoop() }
         work?.cancel(); work = null
         ticker?.cancel(); ticker = null
         phase = Phase.IDLE; progress = 0; words = emptyList(); pieces = emptyList(); utterance = null
@@ -175,6 +181,7 @@ object VoiceSession {
             pieces = List(array.length()) { i -> array.getJSONObject(i).let { Piece(it.optInt("start_ms"), it.optInt("end_ms")) } }
         }
         if (open != null && words.none { it.id == open }) open = null
+        if (looping != null && words.none { it.id == looping }) clearLoop()
     }
 
     private fun parseWords(json: String): List<Word> {
@@ -333,17 +340,38 @@ object VoiceSession {
 
     private fun seek(seconds: Double) = MPVLib.command("seek", String.format(Locale.ROOT, "%.3f", seconds), "absolute+exact")
 
-    /** A tap on a word: plays from it — from a little before it, its time being an estimate — and goes on. */
+    private fun clearLoop() {
+        looping = null
+        MPVLib.setPropertyString("ab-loop-a", "no")
+        MPVLib.setPropertyString("ab-loop-b", "no")
+    }
+
+    /**
+     * A tap on a word: plays from it — from a little before it, its time being an estimate — and goes
+     * on. With “Replay” on it loops, from a little before the word to a little after it, until the
+     * word is tapped again.
+     */
     fun playWord(word: Word, play: () -> Unit) {
         stopAt = null
-        seek((word.startMs - LEAD_MS).coerceAtLeast(0) / 1000.0)
+        if (looping == word.id) { clearLoop(); return }
+        if (looping != null) clearLoop()
+        val from = (word.startMs - LEAD_MS).coerceAtLeast(0) / 1000.0
+        if (replay) {
+            MPVLib.setPropertyDouble("ab-loop-a", from)
+            MPVLib.setPropertyDouble("ab-loop-b", (word.endMs + LEAD_MS) / 1000.0)
+            looping = word.id
+        }
+        seek(from)
         play()
     }
+
+    fun switchReplay(on: Boolean) { replay = on; if (!on && looping != null) clearLoop() }
 
     /** “Replay phrase”: the phrase under the playhead from its start to its end, where it halts — its times are exact. */
     fun playPiece(play: () -> Unit) {
         val ms = ((MPVLib.getPropertyDouble("time-pos") ?: 0.0) * 1000).toInt()
         val piece = pieces.firstOrNull { ms >= it.startMs && ms < it.endMs } ?: pieces.lastOrNull { ms >= it.startMs } ?: pieces.firstOrNull() ?: return
+        if (looping != null) clearLoop()
         val from = piece.startMs.coerceAtLeast(0) / 1000.0
         stopArmed = false; stopFrom = from; stopAt = piece.endMs / 1000.0
         seek(from)

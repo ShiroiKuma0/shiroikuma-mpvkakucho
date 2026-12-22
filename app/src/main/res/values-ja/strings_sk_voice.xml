@@ -4,6 +4,7 @@
     <string name="sk_voice_transcribe">文字起こし</string>
     <string name="sk_voice_transcribing">文字起こし中… %1$d %%</string>
     <string name="sk_voice_replay_piece">区間をもう一度</string>
+    <string name="sk_voice_replay">繰り返す</string>
     <string name="sk_voice_hint">「文字起こし」を押すと、白い熊 kxkbがこの録音を文章にします。単語を押すとその付近から再生し、長押しすると修正できます。</string>
     <string name="sk_voice_recognized">認識結果：%1$s</string>
     <string name="sk_voice_field_hint">正しい単語</string>

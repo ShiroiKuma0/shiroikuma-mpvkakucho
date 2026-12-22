@@ -4,6 +4,20 @@ Changes this fork makes on top of stock [mpvEx](https://github.com/marlboro-adva
 on top. Each release has our own changes under “白い熊 mpv拡張” and upstream’s notes for what that
 release newly contains under “Upstream mpvEx”.
 
+## 3.0.3+001 — 2026-12-22
+
+### 白い熊 mpv拡張
+
+- **The “Replay” switch is back.** 3.0.3+000 had removed it together with “Stop at word”, which
+  was not wanted. With it on, a tap on a word loops that word until it is tapped again — now
+  from 0.3 s before the word to 0.3 s after it, the wider room making up for the estimated
+  word times; the looping word shows “↻”. The switch has the large row of 3.0.2+000: the label
+  is part of the target, which is at least 52 dp high.
+
+### Upstream mpvEx
+
+Nothing new: the base is unchanged, upstream `2afbe2fd` (tag `v1.3.1`).
+
 ## 3.0.3+000 — 2026-12-22
 
 ### 白い熊 mpv拡張

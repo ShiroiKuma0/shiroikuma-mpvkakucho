@@ -257,9 +257,11 @@ The contracts are in `~/git/shiroikuma-jiyusagyoban/docs/`:
   `shiroikuma.mpvkakucho.extra.TRANSCRIPT_REPLY` is a yes / no, and the task that gets the text is
   fixed in `VoiceSession`.
 - A tap on a word plays from about it — 300 ms before, and on; a long press opens the correction,
-  nothing else. **Nothing stops or loops at a word** (白い熊, 2026-12-22: “Stop at word” and the
-  “Replay” switch were dropped): word times are estimates (`timing`), spread over the phrase by the
-  words' lengths and off by a few hundred ms. Pieces (phrases) are exact, so “Replay phrase” stays;
+  nothing else. With the “Replay” switch on, the tapped word loops from 300 ms before it to 300 ms
+  after it until it is tapped again — **白い熊 wants this switch; never drop it** (2026-12-22).
+  **Nothing stops at a word** (“Stop at word” was dropped the same day): word times are estimates
+  (`timing`), spread over the phrase by the words' lengths and off by a few hundred ms. Pieces
+  (phrases) are exact, so “Replay phrase” stays;
   the correction shows the word's and its phrase's times as kxkb gives them.
 - A memo launched with `TRANSCRIPT_REPLY` is asked for at once (`voice_transcribe`); any other sound
   file is only asked about with `find_only`, and only where kxkb's version code is at least

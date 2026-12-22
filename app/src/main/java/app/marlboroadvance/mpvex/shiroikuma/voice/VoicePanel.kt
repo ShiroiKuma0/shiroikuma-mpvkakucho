@@ -3,6 +3,7 @@ package app.marlboroadvance.mpvex.shiroikuma.voice
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -75,6 +77,7 @@ import app.marlboroadvance.mpvex.R
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkPill
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkSize
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkSwitch
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
 import app.marlboroadvance.mpvex.shiroikuma.sk.skPillShape
 import app.marlboroadvance.mpvex.shiroikuma.sk.skPillWidth
@@ -181,7 +184,7 @@ private fun Words(viewModel: PlayerViewModel, modifier: Modifier) {
         VoiceSession.words.forEach { word ->
             key(word.id) {
                 WordText(
-                    word, lit = word.id == VoiceSession.lit, open = word.id == VoiceSession.open,
+                    word, lit = word.id == VoiceSession.lit, looping = word.id == VoiceSession.looping, open = word.id == VoiceSession.open,
                     onTap = { VoiceSession.playWord(word) { viewModel.unpause() } },
                     onHold = { VoiceSession.open = word.id },
                 )
@@ -191,20 +194,20 @@ private fun Words(viewModel: PlayerViewModel, modifier: Modifier) {
 }
 
 /**
- * A word of the text. The one being played (or open) stands in the thick pill frame; a
+ * A word of the text. The one being played (or looping, or open) stands in the thick pill frame; a
  * word 白い熊 has corrected is green and underlined; a doubtful one is orange over a dashed line.
  * The weight of the letters never changes, so the lines do not move while the text is played.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun WordText(word: VoiceSession.Word, lit: Boolean, open: Boolean, onTap: () -> Unit, onHold: () -> Unit) {
+private fun WordText(word: VoiceSession.Word, lit: Boolean, looping: Boolean, open: Boolean, onTap: () -> Unit, onHold: () -> Unit) {
     val shape = skPillShape()
-    val strong = lit || open
+    val strong = lit || looping || open
     val ink = SkUi.color(when { word.corrected -> SkRole.ICON_CALL; word.doubtful -> SkRole.ICON_SHARE; else -> SkRole.PANEL_TEXT })
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(lit) { if (lit) runCatching { view.bringIntoView() } }
     Text(
-        word.text, color = ink, fontSize = (SkUi.size(SkSize.LABEL_SIZE) + 6).sp,
+        (if (looping) "↻ " else "") + word.text, color = ink, fontSize = (SkUi.size(SkSize.LABEL_SIZE) + 6).sp,
         modifier = Modifier.bringIntoViewRequester(view).clip(shape)
             .border(skPillWidth(true), if (strong) SkUi.color(SkRole.PILL_FRAME) else Color.Transparent, shape)
             .drawBehind {
@@ -220,7 +223,7 @@ private fun WordText(word: VoiceSession.Word, lit: Boolean, open: Boolean, onTap
 }
 
 /**
- * Under the text: what the marks mean, the actions with their names, and what
+ * Under the text: what the marks mean, the “Replay” switch, the actions with their names, and what
  * became of the text. With a word open ([short]) the legend and the note give their room to it.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -245,6 +248,7 @@ private fun Foot(viewModel: PlayerViewModel, short: Boolean) {
                 Mark(null, SkRole.TEXT_NOTE, R.string.sk_voice_legend_taps)
             }
         }
+        if (has) Switch(stringResource(R.string.sk_voice_replay), VoiceSession.replay) { VoiceSession.switchReplay(it) }
         // Never a row that scrolls sideways: a pill in one loses its label.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             when (VoiceSession.phase) {
@@ -289,6 +293,19 @@ private fun Mark(icon: androidx.compose.ui.graphics.vector.ImageVector?, role: S
             Spacer(Modifier.width(4.dp))
         }
         Text(stringResource(label), color = SkUi.color(role), fontSize = SkUi.size(SkSize.NOTE_SIZE).sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun Switch(label: String, on: Boolean, set: (Boolean) -> Unit) {
+    // The whole row is the target — the label too — and it is at least 52 dp high, with room at its sides.
+    Row(
+        Modifier.clip(skPillShape()).clickable(role = Role.Switch) { set(!on) }.heightIn(min = 52.dp).padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SkSwitch(on, null)
+        Spacer(Modifier.width(10.dp))
+        Text(label, color = SkUi.color(SkRole.PANEL_TEXT), fontSize = (SkUi.size(SkSize.LABEL_SIZE) + 1).sp, maxLines = 1)
     }
 }
 

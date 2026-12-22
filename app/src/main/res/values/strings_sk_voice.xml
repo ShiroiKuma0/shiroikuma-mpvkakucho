@@ -4,6 +4,7 @@
     <string name="sk_voice_transcribe">Transcribe</string>
     <string name="sk_voice_transcribing">Transcribing… %1$d %%</string>
     <string name="sk_voice_replay_piece">Replay phrase</string>
+    <string name="sk_voice_replay">Replay</string>
     <string name="sk_voice_hint">“Transcribe” has 白い熊 kxkb turn this recording into text. Tap a word to play from about there; hold a word to correct it.</string>
     <string name="sk_voice_recognized">Recognised: %1$s</string>
     <string name="sk_voice_field_hint">The right word</string>
