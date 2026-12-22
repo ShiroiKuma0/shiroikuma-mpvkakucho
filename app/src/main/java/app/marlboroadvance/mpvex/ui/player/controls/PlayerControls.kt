@@ -86,6 +86,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
@@ -646,8 +647,10 @@ fun PlayerControls(
           modifier =
             // shiroikuma fork: the pause button is centred on screen in both orientations, instead
             // of being pinned above the portrait control strip.
-            // For a file without a picture it stands over the seek bar, clear of the transcription panel.
-            Modifier.constrainAs(playerPauseButton) {
+            // For a file without a picture it stands over the seek bar, clear of the transcription panel
+            // — and above the rows of buttons beside it: the bottom-left row reaches across the centre
+            // and, being drawn later, took every tap meant for the button.
+            Modifier.zIndex(if (soundAlone) 1f else 0f).constrainAs(playerPauseButton) {
               end.linkTo(parent.absoluteRight)
               start.linkTo(parent.absoluteLeft)
               if (soundAlone) {

@@ -5,13 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -31,9 +32,15 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +57,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -77,7 +85,9 @@ import app.marlboroadvance.mpvex.ui.player.Sheets
 
 // 白い熊 音声覚書: the panel a file without a picture gets in place of the picture — “Transcribe”,
 // the text as words, and the correction of a word. It fills what the controls leave free: under the
-// row of buttons at the top, over the play button and the seek bar. One layout for every width; on
+// row of buttons at the top, over the play button and the seek bar. From top to bottom: the heading,
+// the text as running words, and under a line the legend, the switches, the named actions and what
+// became of the text. One layout for every width; on
 // the three-panel screen the correction stands beside the words, otherwise above them, so that the
 // keyboard never covers it.
 
@@ -88,6 +98,10 @@ private val WIDE = 840.dp           // from here the correction is a column at t
 @Composable
 fun VoicePanel(viewModel: PlayerViewModel) {
     if (!VoiceSession.audio) return
+    val context = LocalContext.current
+    // A memo opened from Emacs is transcribed already: its words are asked for at once. Any other
+    // sound file waits for “Transcribe” — a piece of music is not handed to kxkb unasked.
+    LaunchedEffect(VoiceSession.loaded) { if (VoiceSession.reply) VoiceSession.transcribe(context) }
     val sheet by viewModel.sheetShown.collectAsState()
     val side by viewModel.panelShown.collectAsState()
     val locked by viewModel.areControlsLocked.collectAsState()
@@ -101,16 +115,13 @@ fun VoicePanel(viewModel: PlayerViewModel) {
             Modifier.fillMaxSize().clip(shape).background(SkUi.color(SkRole.PANEL_GROUND)).border(1.25.dp, SkUi.color(SkRole.PANEL_FRAME), shape)
                 // The player's gestures (double tap, the brightness and volume swipes) are off over the panel.
                 .pointerInput(Unit) { detectTapGestures { } }
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
-            Head(viewModel)
-            VoiceSession.status?.let {
-                Text(it.text, color = SkUi.color(if (it.error) SkRole.WARNING else SkRole.TEXT_NOTE), fontSize = SkUi.size(SkSize.NOTE_SIZE).sp, modifier = Modifier.padding(top = 4.dp))
-            }
+            Title()
             Spacer(Modifier.height(8.dp))
             val word = VoiceSession.words.firstOrNull { it.id == VoiceSession.open }
             if (wide) {
-                Row(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxWidth().weight(1f)) {
                     Words(viewModel, Modifier.weight(2f).fillMaxHeight())
                     if (word != null) {
                         Spacer(Modifier.width(12.dp))
@@ -124,49 +135,52 @@ fun VoicePanel(viewModel: PlayerViewModel) {
                 }
                 Words(viewModel, Modifier.fillMaxWidth().weight(1f))
             }
+            Foot(viewModel, short = word != null)
         }
     }
 }
 
-/** “Transcribe” — “Save” once there is a text —, “Replay piece” and the two switches. Scrolls sideways where it is narrow. */
+private val has get() = VoiceSession.phase == VoiceSession.Phase.READY && VoiceSession.words.isNotEmpty()
+
+/** The heading — underlined as wide as its own text — and, once there is a text, how many words it has and how they stand. */
 @Composable
-private fun Head(viewModel: PlayerViewModel) {
-    val context = LocalContext.current
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        when (VoiceSession.phase) {
-            VoiceSession.Phase.IDLE -> SkPill(stringResource(R.string.sk_voice_transcribe), main = true, icon = Icons.Rounded.GraphicEq, enabled = !VoiceSession.busy) { VoiceSession.transcribe(context) }
-            VoiceSession.Phase.DECODING -> SkPill(stringResource(R.string.sk_voice_transcribing, VoiceSession.progress), main = true, icon = Icons.Rounded.GraphicEq, enabled = false) { }
-            VoiceSession.Phase.READY -> {
-                SkPill(stringResource(R.string.sk_voice_save), main = true, icon = Icons.Rounded.Check, enabled = !VoiceSession.busy) { VoiceSession.save(context) }
-                SkPill(stringResource(R.string.sk_voice_replay_piece), icon = Icons.Rounded.Replay) { VoiceSession.playPiece { viewModel.unpause() } }
-            }
+private fun Title() {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.GraphicEq, null, tint = SkUi.color(SkRole.ICON_CONTACT), modifier = Modifier.size(26.dp))
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.width(IntrinsicSize.Max)) {
+            Text(stringResource(R.string.sk_voice_title), color = SkUi.color(SkRole.PANEL_TEXT), fontSize = (SkUi.size(SkSize.LABEL_SIZE) + 3).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Box(Modifier.fillMaxWidth().height(2.dp).background(SkUi.color(SkRole.PANEL_TEXT)))
         }
-        Switch(stringResource(R.string.sk_voice_stop_at_word), VoiceSession.stopAtWord) { VoiceSession.switchStop(it) }
-        Switch(stringResource(R.string.sk_voice_replay), VoiceSession.replay) { VoiceSession.switchReplay(it) }
+        Spacer(Modifier.weight(1f))
+        if (has) {
+            val words = VoiceSession.words
+            Text(
+                stringResource(R.string.sk_voice_counts, words.size, words.count { it.corrected }, words.count { it.doubtful }),
+                color = SkUi.color(SkRole.TEXT_NOTE), fontSize = SkUi.size(SkSize.NOTE_SIZE).sp, maxLines = 1,
+            )
+        }
     }
 }
 
-@Composable
-private fun Switch(label: String, on: Boolean, set: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        SkSwitch(on, set, small = true)
-        Spacer(Modifier.width(6.dp))
-        Text(label, color = SkUi.color(SkRole.PANEL_TEXT), fontSize = SkUi.size(SkSize.LABEL_SIZE).sp, maxLines = 1)
-    }
-}
-
-/** The text as words. A tap plays from the word; a long press opens it for correction. */
+/** The transcription as a running text. A tap plays from the word; a long press opens it for correction. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Words(viewModel: PlayerViewModel, modifier: Modifier) {
     if (VoiceSession.words.isEmpty()) {
-        Text(stringResource(R.string.sk_voice_hint), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = SkUi.size(SkSize.LABEL_SIZE).sp, modifier = modifier)
+        // No words: being asked for, being decoded, decoded with no speech in it — or not transcribed yet.
+        val line = when {
+            VoiceSession.phase == VoiceSession.Phase.READY -> R.string.sk_voice_no_speech
+            VoiceSession.phase == VoiceSession.Phase.DECODING || VoiceSession.busy -> R.string.sk_voice_loading
+            else -> R.string.sk_voice_hint
+        }
+        Text(stringResource(line), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = SkUi.size(SkSize.LABEL_SIZE).sp, modifier = modifier)
         return
     }
-    FlowRow(modifier.verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(modifier.verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         VoiceSession.words.forEach { word ->
             key(word.id) {
-                Chip(
+                WordText(
                     word, lit = word.id == VoiceSession.lit, looping = word.id == VoiceSession.looping, open = word.id == VoiceSession.open,
                     onTap = { VoiceSession.playWord(word) { viewModel.unpause() } },
                     onHold = { VoiceSession.open = word.id },
@@ -177,37 +191,112 @@ private fun Words(viewModel: PlayerViewModel, modifier: Modifier) {
 }
 
 /**
- * A word. Never filled: a thin frame for a known word, a dashed dim one for a doubtful word, the
- * thick frame and bold for the word being played; a word 白い熊 has corrected is underlined.
+ * A word of the text. The one being played (or looping, or open) stands in the thick pill frame; a
+ * word 白い熊 has corrected is green and underlined; a doubtful one is orange over a dashed line.
+ * The weight of the letters never changes, so the lines do not move while the text is played.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Chip(word: VoiceSession.Word, lit: Boolean, looping: Boolean, open: Boolean, onTap: () -> Unit, onHold: () -> Unit) {
+private fun WordText(word: VoiceSession.Word, lit: Boolean, looping: Boolean, open: Boolean, onTap: () -> Unit, onHold: () -> Unit) {
     val shape = skPillShape()
     val strong = lit || looping || open
-    val frame = SkUi.color(SkRole.PILL_FRAME)
-    val dim = SkUi.color(SkRole.SWITCH_OFF)
-    val width = skPillWidth(strong)
+    val ink = SkUi.color(when { word.corrected -> SkRole.ICON_CALL; word.doubtful -> SkRole.ICON_SHARE; else -> SkRole.PANEL_TEXT })
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(lit) { if (lit) runCatching { view.bringIntoView() } }
-    val outline = when {
-        strong || !word.doubtful -> Modifier.border(width, frame, shape)
-        else -> Modifier.drawBehind {
-            val stroke = width.toPx()
-            drawRoundRect(
-                dim, topLeft = Offset(stroke / 2, stroke / 2), size = Size(size.width - stroke, size.height - stroke),
-                cornerRadius = CornerRadius(size.height / 2), style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))),
-            )
+    Text(
+        (if (looping) "↻ " else "") + word.text, color = ink, fontSize = (SkUi.size(SkSize.LABEL_SIZE) + 6).sp,
+        modifier = Modifier.bringIntoViewRequester(view).clip(shape)
+            .border(skPillWidth(true), if (strong) SkUi.color(SkRole.PILL_FRAME) else Color.Transparent, shape)
+            .drawBehind {
+                if (!word.corrected && !word.doubtful) return@drawBehind
+                val y = size.height - 6.dp.toPx()
+                drawLine(
+                    ink, Offset(10.dp.toPx(), y), Offset(size.width - 10.dp.toPx(), y), strokeWidth = 2.dp.toPx(),
+                    pathEffect = if (word.doubtful) PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())) else null,
+                )
+            }
+            .combinedClickable(role = Role.Button, onLongClick = onHold, onClick = onTap).padding(horizontal = 10.dp, vertical = 7.dp),
+    )
+}
+
+/**
+ * Under the text: what the marks mean, the two switches, the actions with their names, and what
+ * became of the text. With a word open ([short]) the legend and the note give their room to it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Foot(viewModel: PlayerViewModel, short: Boolean) {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(SkUi.color(SkRole.PANEL_FRAME)))
+        if (has && !short) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Mark(Icons.Rounded.PlayArrow, SkRole.PANEL_TEXT, R.string.sk_voice_legend_playing)
+                Mark(Icons.Rounded.Edit, SkRole.ICON_CALL, R.string.sk_voice_legend_corrected)
+                Mark(Icons.Rounded.QuestionMark, SkRole.ICON_SHARE, R.string.sk_voice_legend_doubtful)
+                Mark(null, SkRole.TEXT_NOTE, R.string.sk_voice_legend_taps)
+            }
+        }
+        if (has) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Switch(stringResource(R.string.sk_voice_stop_at_word), VoiceSession.stopAtWord) { VoiceSession.switchStop(it) }
+                Switch(stringResource(R.string.sk_voice_replay), VoiceSession.replay) { VoiceSession.switchReplay(it) }
+            }
+        }
+        // Never a row that scrolls sideways: a pill in one loses its label.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            when (VoiceSession.phase) {
+                VoiceSession.Phase.IDLE -> SkPill(stringResource(R.string.sk_voice_transcribe), main = true, icon = Icons.Rounded.GraphicEq, iconTint = SkUi.color(SkRole.ICON_CONTACT), enabled = !VoiceSession.busy) { VoiceSession.transcribe(context) }
+                VoiceSession.Phase.DECODING -> SkPill(stringResource(R.string.sk_voice_transcribing, VoiceSession.progress), main = true, icon = Icons.Rounded.GraphicEq, iconTint = SkUi.color(SkRole.ICON_CONTACT), enabled = false) { }
+                VoiceSession.Phase.READY -> if (has) {
+                    SkPill(
+                        stringResource(if (VoiceSession.reply) R.string.sk_voice_save_emacs else R.string.sk_voice_confirm_kxkb),
+                        main = true, icon = Icons.Rounded.Check, iconTint = SkUi.color(SkRole.ICON_CALL), enabled = !VoiceSession.busy,
+                    ) { VoiceSession.save(context) }
+                    SkPill(stringResource(R.string.sk_voice_replay_piece), icon = Icons.Rounded.Replay, iconTint = SkUi.color(SkRole.ICON_CONTACT)) { VoiceSession.playPiece { viewModel.unpause() } }
+                }
+            }
+        }
+        val status = VoiceSession.status
+        if (status != null) {
+            val ink = SkUi.color(if (status.error) SkRole.WARNING else SkRole.ICON_CALL)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (status.error) Icons.Rounded.ErrorOutline else Icons.Rounded.Check, null, tint = ink, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(status.text, color = ink, fontSize = SkUi.size(SkSize.LABEL_SIZE).sp, fontWeight = FontWeight.Bold)
+            }
+        } else if (has && !short) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = SkUi.color(SkRole.ICON_SHARE), modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    stringResource(if (VoiceSession.reply) R.string.sk_voice_goes_emacs else R.string.sk_voice_goes_kxkb),
+                    color = SkUi.color(SkRole.TEXT_NOTE), fontSize = SkUi.size(SkSize.NOTE_SIZE).sp,
+                )
+            }
         }
     }
-    Text(
-        (if (looping) "↻ " else "") + word.text,
-        color = SkUi.color(if (word.doubtful && !strong) SkRole.SWITCH_OFF else SkRole.PILL_TEXT),
-        fontSize = (SkUi.size(SkSize.LABEL_SIZE) + 2).sp, fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal,
-        textDecoration = if (word.corrected) TextDecoration.Underline else null,
-        modifier = Modifier.bringIntoViewRequester(view).clip(shape).background(SkUi.color(SkRole.PILL_GROUND)).then(outline)
-            .combinedClickable(role = Role.Button, onLongClick = onHold, onClick = onTap).padding(horizontal = 12.dp, vertical = 6.dp),
-    )
+}
+
+/** One entry of the legend: the mark in its colour, and what it means. */
+@Composable
+private fun Mark(icon: androidx.compose.ui.graphics.vector.ImageVector?, role: SkRole, label: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) {
+            Icon(icon, null, tint = SkUi.color(role), modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+        }
+        Text(stringResource(label), color = SkUi.color(role), fontSize = SkUi.size(SkSize.NOTE_SIZE).sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun Switch(label: String, on: Boolean, set: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SkSwitch(on, set, small = true)
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = SkUi.color(SkRole.PANEL_TEXT), fontSize = SkUi.size(SkSize.LABEL_SIZE).sp, maxLines = 1)
+    }
 }
 
 /** One word, opened: kxkb's alternatives as pills, a field for anything else, and the five operations. */

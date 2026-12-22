@@ -493,10 +493,17 @@ class PlayerActivity :
    * shiroikuma fork: whether another app (a file manager, a browser) opened this video. The
    * player is singleTask, so such a launch lands on top of our own task; a plain finish() would
    * then show our directory browser instead of the app the video was opened from.
+   *
+   * A launch without a referrer counts as one from outside: our own screens always start the
+   * player from an activity of ours, which gives it one, while `am start` — how Emacs opens a
+   * voice memo — gives none.
    */
   private fun wasOpenedFromOutside(): Boolean {
-    if (intent?.getStringExtra("launch_source") != null) return false
-    val caller = runCatching { referrer?.host }.getOrNull() ?: return false
+    val launch = intent ?: return false
+    if (launch.getStringExtra("launch_source") != null) return false
+    if (launch.hasExtra(app.marlboroadvance.mpvex.shiroikuma.voice.VoiceSession.EXTRA_REPLY)) return true
+    val caller = runCatching { referrer?.host }.getOrNull()
+    if (caller == null) return launch.action == Intent.ACTION_VIEW
     return caller != packageName
   }
 

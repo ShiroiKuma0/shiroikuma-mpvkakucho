@@ -81,8 +81,13 @@ object VoiceSession {
     private var file: String? = null      // what mpv plays; a new one ends the transcription shown
     private var path: String? = null      // a real path, for kxkb and for the task
     private var uri: Uri? = null          // otherwise: what the file is opened from
-    private var reply = false
+    /** The caller asked for the text: the file is a memo opened from Emacs, and “Save” files it there. */
+    var reply by mutableStateOf(false); private set
+    /** Rises with every file loaded; the panel asks kxkb for a memo's words when it changes. */
+    var loaded by mutableStateOf(0); private set
     private var stopAt: Double? = null    // seconds; playback halts when the playhead passes it
+    private var stopFrom = 0.0            // … once it has been seen inside the span that starts here
+    private var stopArmed = false
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var work: Job? = null
@@ -114,6 +119,7 @@ object VoiceSession {
         if (path == null && uri?.scheme == "file") path = uri?.path
         reply = intent?.getBooleanExtra(EXTRA_REPLY, false) == true
         audio = sound && !picture
+        loaded++
         // Words are a fraction of a second long: every seek lands exactly, at any length of file.
         if (audio) MPVLib.setPropertyString("hr-seek", "yes")
     }
@@ -146,6 +152,11 @@ object VoiceSession {
             result.startsWith("ERR:unreadable") -> R.string.sk_voice_err_unreadable
             result.startsWith("ERR:format") -> R.string.sk_voice_err_format
             result.startsWith("ERR:stale") -> R.string.sk_voice_err_stale
+            result.startsWith("ERR:not_done") -> R.string.sk_voice_err_not_done
+            result.startsWith("ERR:not_adjacent") -> R.string.sk_voice_err_not_adjacent
+            result.startsWith("ERR:bad_text") -> R.string.sk_voice_err_bad_text
+            result.startsWith("ERR:unknown_word") -> R.string.sk_voice_err_unknown_word
+            result.startsWith("ERR:unknown_op") -> R.string.sk_voice_err_unknown_op
             else -> 0
         }
         status = Status(if (id != 0) context.getString(id) else context.getString(R.string.sk_voice_err_other, result), true)
@@ -215,7 +226,12 @@ object VoiceSession {
                 if (!ok(now)) { say(app, now?.getString("result")); phase = Phase.IDLE; return@launch }
                 when (now!!.getString("state")) {
                     "done" -> { take(now); phase = Phase.READY; follow(); return@launch }
-                    "failed" -> { status = Status(app.getString(R.string.sk_voice_err_failed), true); phase = Phase.IDLE; return@launch }
+                    "failed" -> {
+                        // kxkb says why, in its own words, where it knows.
+                        val why = now.getString("error")?.trim().orEmpty()
+                        status = Status(if (why.isEmpty()) app.getString(R.string.sk_voice_err_failed) else app.getString(R.string.sk_voice_err_failed_with, why), true)
+                        phase = Phase.IDLE; return@launch
+                    }
                     else -> progress = now.getInt("progress", 0)
                 }
                 delay(1000)
@@ -235,8 +251,8 @@ object VoiceSession {
             val result = answer?.getString("result")
             when {
                 ok(answer) -> { take(answer!!); open = null }
-                result?.startsWith("ERR:stale") == true -> { take(answer); say(app, result) }
-                else -> say(app, result)
+                // A refusal may still bring the text as it stands now (stale, not_done, not_adjacent, bad_text, unknown_word).
+                else -> { if (answer?.containsKey("words") == true) take(answer); say(app, result) }
             }
             busy = false
         }
@@ -252,15 +268,18 @@ object VoiceSession {
             val accepted = withContext(Dispatchers.IO) { call(app, KXKB, "voice_accept", Bundle().apply { putString("utterance", id) }) }
             if (!ok(accepted)) { say(app, accepted?.getString("result")); busy = false; return@launch }
             take(accepted!!)
+            // A recording with no speech: there is no transcription to file.
+            if (text.isBlank()) { status = Status(app.getString(R.string.sk_voice_no_speech), false); busy = false; return@launch }
             if (!reply) { status = Status(app.getString(R.string.sk_voice_saved), false); busy = false; return@launch }
+            val at = java.text.SimpleDateFormat("HH:mm", Locale.ROOT).format(java.util.Date())
             val extras = Bundle().apply {
                 putString("task", TASK); putString("project", PROJECT)
                 putString("audio", path ?: uri?.toString() ?: ""); putString("text", text)
             }
             val result = withContext(Dispatchers.IO) { call(app, JIYU, "run_task", extras) }?.getString("result")
             status = when {
-                result?.startsWith("OK:running") == true -> Status(app.getString(R.string.sk_voice_sent), false)
-                result?.startsWith("OK") == true -> Status(app.getString(R.string.sk_voice_saved), false)
+                result?.startsWith("OK:running") == true -> Status(app.getString(R.string.sk_voice_sent, at), false)
+                result?.startsWith("OK") == true -> Status(app.getString(R.string.sk_voice_saved_emacs, at), false)
                 else -> Status(app.getString(R.string.sk_voice_err_task, result ?: "—"), true)
             }
             busy = false
@@ -279,9 +298,15 @@ object VoiceSession {
                     val ms = (at * 1000).toInt()
                     lit = words.firstOrNull { ms >= it.startMs && ms < it.endMs }?.id
                     val halt = stopAt
-                    if (halt != null && at >= halt) {
-                        stopAt = null
-                        MPVLib.setPropertyBoolean("pause", true)
+                    if (halt != null) {
+                        // A seek takes a moment: until it has landed the playhead still shows the old
+                        // place, which may lie behind the end of the word. So the stop counts only
+                        // once the playhead has been seen inside the word.
+                        if (!stopArmed) { if (at >= stopFrom - 0.05 && at < halt) stopArmed = true }
+                        else if (at >= halt) {
+                            stopAt = null
+                            MPVLib.setPropertyBoolean("pause", true)
+                        }
                     }
                 }
                 delay(20)
@@ -307,7 +332,7 @@ object VoiceSession {
             MPVLib.setPropertyDouble("ab-loop-a", from)
             MPVLib.setPropertyDouble("ab-loop-b", to)
             looping = key
-        } else if (stopAtWord || key == PIECE) stopAt = to
+        } else if (stopAtWord || key == PIECE) { stopArmed = false; stopFrom = from; stopAt = to }
         seek(from)
         play()
     }
