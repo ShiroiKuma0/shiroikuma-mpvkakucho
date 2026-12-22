@@ -40,6 +40,9 @@
     <string name="sk_voice_again_detect">Detect the language</string>
     <string name="sk_voice_again_warning">The corrections made in this memo are lost. What 白い熊 kxkb learned from them stays.</string>
     <string name="sk_voice_language_unsure">%1$s? %2$d %%</string>
+    <string name="sk_voice_language_change">%1$s → %2$s</string>
+    <string name="sk_voice_again_ask">Transcribe again in %1$s?</string>
+    <string name="sk_voice_again_ask_detect">Transcribe again, detecting the language?</string>
     <string name="sk_voice_err_unavailable">白い熊 kxkb on this phone does not transcribe yet.</string>
     <string name="sk_voice_err_locked">Unlock the phone once, then try again.</string>
     <string name="sk_voice_err_no_model">白い熊 kxkb has no recognition model for this language.</string>

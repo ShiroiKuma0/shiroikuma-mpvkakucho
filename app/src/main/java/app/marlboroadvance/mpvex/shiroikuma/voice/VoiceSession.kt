@@ -76,6 +76,10 @@ object VoiceSession {
     var language by mutableStateOf<String?>(null); private set
     var confidence by mutableStateOf<Float?>(null); private set
     var languages by mutableStateOf<List<Lang>>(emptyList()); private set
+    /** 白い熊 has gone through the memo in kxkb. */
+    var reviewed by mutableStateOf(false); private set
+    /** Decoding the memo again would lose something: a word corrected or replaced here, or a review. */
+    val loses get() = reviewed || words.any { it.corrected }
     /** The kxkb on this phone can decode a file once more. */
     var mayAgain by mutableStateOf(false); private set
     var status by mutableStateOf<Status?>(null); private set
@@ -151,7 +155,7 @@ object VoiceSession {
         ticker?.cancel(); ticker = null
         phase = Phase.IDLE; progress = 0; words = emptyList(); pieces = emptyList(); utterance = null
         busy = false; status = null; lit = null; open = null; stopAt = null; text = ""; revision = 0
-        language = null; confidence = null; languages = emptyList()
+        language = null; confidence = null; languages = emptyList(); reviewed = false
     }
 
     // ---- kxkb -------------------------------------------------------------------------------
@@ -189,6 +193,7 @@ object VoiceSession {
             pieces = List(array.length()) { i -> array.getJSONObject(i).let { Piece(it.optInt("start_ms"), it.optInt("end_ms")) } }
         }
         bundle.getString("language")?.takeIf { it.isNotEmpty() && it != "auto" }?.let { language = it }
+        if (bundle.containsKey("reviewed")) reviewed = bundle.getBoolean("reviewed")
         confidence = if (bundle.containsKey("language_confidence")) bundle.getFloat("language_confidence") else null
         bundle.getString("languages")?.let { json ->
             runCatching {
@@ -313,7 +318,7 @@ object VoiceSession {
             ticker?.cancel(); ticker = null
             if (looping != null) clearLoop()
             words = emptyList(); pieces = emptyList(); open = null; lit = null; stopAt = null; text = ""; progress = 0
-            language = null; confidence = null
+            language = null; confidence = null; reviewed = false
             await(app, id)
         }
     }

@@ -1,6 +1,7 @@
 package app.marlboroadvance.mpvex.shiroikuma.voice
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,13 +36,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
@@ -56,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -67,6 +69,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -76,13 +79,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.marlboroadvance.mpvex.R
-import app.marlboroadvance.mpvex.shiroikuma.sk.SkChoiceChip
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkDialog
+import app.marlboroadvance.mpvex.shiroikuma.sk.SkMenu
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkPill
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkRole
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkSize
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkSwitch
 import app.marlboroadvance.mpvex.shiroikuma.sk.SkUi
+import app.marlboroadvance.mpvex.shiroikuma.sk.skPillFrame
 import app.marlboroadvance.mpvex.shiroikuma.sk.skPillShape
 import app.marlboroadvance.mpvex.shiroikuma.sk.skPillWidth
 import app.marlboroadvance.mpvex.ui.player.Panels
@@ -234,8 +238,14 @@ private fun WordText(word: VoiceSession.Word, lit: Boolean, looping: Boolean, op
 @Composable
 private fun Foot(viewModel: PlayerViewModel, short: Boolean) {
     val context = LocalContext.current
+    // The language chosen for the next decode — null with [picked] is “detect”. Not stored: a new file and a decode forget it.
+    var picked by remember(VoiceSession.loaded, VoiceSession.utterance, VoiceSession.phase) { mutableStateOf(false) }
+    var pick by remember(VoiceSession.loaded, VoiceSession.utterance, VoiceSession.phase) { mutableStateOf<String?>(null) }
+    val differs = picked && pick != VoiceSession.language
+    // Without a choice the memo is decoded again as it is, in its language.
+    val target = if (picked) pick else VoiceSession.language
     var asking by remember { mutableStateOf(false) }
-    if (asking) Again(onClose = { asking = false })
+    if (asking) Again(target, onClose = { asking = false })
     Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(SkUi.color(SkRole.PANEL_FRAME)))
         if (has && !short) {
@@ -260,7 +270,13 @@ private fun Foot(viewModel: PlayerViewModel, short: Boolean) {
                     ) { VoiceSession.save(context) }
                     SkPill(stringResource(R.string.sk_voice_replay_piece), icon = Icons.Rounded.Replay, iconTint = SkUi.color(SkRole.ICON_CONTACT)) { VoiceSession.playPiece { viewModel.unpause() } }
                   }
-                  Language { asking = true }
+                  Language(picked, pick) { code -> picked = true; pick = code }
+                  if (VoiceSession.mayAgain && VoiceSession.language != null) {
+                      // The main pill while another language waits to be decoded in. It asks first only where the memo has something to lose.
+                      SkPill(stringResource(R.string.sk_voice_again_title), main = differs, icon = Icons.Rounded.Replay, iconTint = SkUi.color(SkRole.ICON_SHARE), enabled = !VoiceSession.busy) {
+                          if (VoiceSession.loses) asking = true else VoiceSession.again(context, target)
+                      }
+                  }
                 }
             }
         }
@@ -285,27 +301,87 @@ private fun Foot(viewModel: PlayerViewModel, short: Boolean) {
     }
 }
 
+/** The flag of a language, as in the chooser of the app's language; the globe for one that has none. */
+private fun flag(code: String?): Int = when (code) {
+    "ja" -> R.drawable.sk_flag_jp
+    "en" -> R.drawable.sk_flag_us
+    "cs" -> R.drawable.sk_flag_cz
+    "ru" -> R.drawable.sk_flag_ru
+    else -> R.drawable.sk_flag_globe
+}
+
+@Composable
+private fun languageName(code: String?): String =
+    if (code == null) stringResource(R.string.sk_voice_again_detect)
+    else VoiceSession.languages.firstOrNull { it.code == code }?.name?.takeIf { it.isNotBlank() } ?: code
+
 /**
- * The language the memo was decoded in, named in that language. Where kxkb detected it and was not
- * sure — under 60 % — it stands in orange with a question mark and the share. On a kxkb that can
- * decode again it is a pill that opens the choice; on an older one it is only read.
+ * The language pill: the flag and the language the memo was decoded in, named in that language.
+ * Where kxkb detected it and was not sure — under 60 % — it stands in orange with a question mark
+ * and the share. A tap opens the menu of languages; a choice only sets the language of the next
+ * decode, and the pill then reads decoded → chosen. On a kxkb that cannot decode again the
+ * language is only read.
  */
 @Composable
-private fun Language(open: () -> Unit) {
+private fun Language(picked: Boolean, pick: String?, choose: (String?) -> Unit) {
     val code = VoiceSession.language ?: return
-    val name = VoiceSession.languages.firstOrNull { it.code == code }?.name?.takeIf { it.isNotBlank() } ?: code
+    val name = languageName(code)
     val sure = VoiceSession.confidence
     val doubt = sure != null && sure < 0.60f
-    val label = if (doubt) stringResource(R.string.sk_voice_language_unsure, name, (sure!! * 100).toInt()) else name
-    val orange = SkUi.color(SkRole.ICON_SHARE)
-    if (VoiceSession.mayAgain) {
-        SkPill(label, icon = Icons.Rounded.Language, iconTint = if (doubt) orange else SkUi.color(SkRole.ICON_CONTACT), opens = true, tone = if (doubt) orange else null, enabled = !VoiceSession.busy, onClick = open)
-    } else {
+    val differs = picked && pick != code
+    val decoded = if (doubt) stringResource(R.string.sk_voice_language_unsure, name, (sure!! * 100).toInt()) else name
+    val label = if (differs) stringResource(R.string.sk_voice_language_change, decoded, languageName(pick)) else decoded
+    val ink = if (doubt) SkUi.color(SkRole.ICON_SHARE) else SkUi.color(SkRole.PILL_TEXT)
+    val size = SkUi.size(SkSize.LABEL_SIZE).sp
+    if (!VoiceSession.mayAgain) {
         Row(Modifier.heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Language, null, tint = if (doubt) orange else SkUi.color(SkRole.ICON_CONTACT), modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(label, color = if (doubt) orange else SkUi.color(SkRole.PANEL_TEXT), fontSize = SkUi.size(SkSize.LABEL_SIZE).sp, maxLines = 1)
+            Image(painterResource(flag(code)), null, Modifier.size(24.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(label, color = ink, fontSize = size, maxLines = 1)
         }
+        return
+    }
+    var open by remember { mutableStateOf(false) }
+    val shape = skPillShape()
+    Box {
+        Row(
+            Modifier.alpha(if (VoiceSession.busy) 0.38f else 1f).clip(shape).background(SkUi.color(SkRole.PILL_GROUND))
+                .skPillFrame(false, if (doubt) ink else SkUi.color(SkRole.PILL_FRAME), shape)
+                .clickable(enabled = !VoiceSession.busy, role = Role.Button) { open = true }.padding(horizontal = 16.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The flag of what the next decode will be in; the wave where it will be detected.
+            val shown = if (differs) pick else code
+            if (shown == null) Icon(Icons.Rounded.GraphicEq, null, tint = SkUi.color(SkRole.ICON_CONTACT), modifier = Modifier.size(24.dp))
+            else Image(painterResource(flag(shown)), null, Modifier.size(24.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(label, color = ink, fontSize = size, maxLines = 1)
+            Spacer(Modifier.width(6.dp))
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = ink, modifier = Modifier.size(20.dp))
+        }
+        SkMenu(open, onDismiss = { open = false }) {
+            LanguageRow(null, marked = false) { open = false; choose(null) }
+            VoiceSession.languages.forEach { language ->
+                LanguageRow(language.code, marked = language.code == code) { open = false; choose(language.code) }
+            }
+        }
+    }
+}
+
+/** A row of the menu of languages: a pill across the menu, the flag at the left; the decoded language thick and bold. */
+@Composable
+private fun LanguageRow(code: String?, marked: Boolean, onClick: () -> Unit) {
+    val shape = skPillShape()
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 3.dp).clip(shape)
+            .skPillFrame(marked, SkUi.color(SkRole.MENU_FRAME), shape)
+            .clickable(role = Role.Button, onClick = onClick).heightIn(min = 42.dp).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (code == null) Icon(Icons.Rounded.GraphicEq, null, tint = SkUi.color(SkRole.ICON_CONTACT), modifier = Modifier.size(24.dp))
+        else Image(painterResource(flag(code)), null, Modifier.size(24.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(languageName(code), color = SkUi.color(SkRole.MENU_LABEL), fontSize = SkUi.size(SkSize.LABEL_SIZE).sp, fontWeight = if (marked) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
     }
 }
 
@@ -313,30 +389,22 @@ private fun Language(open: () -> Unit) {
 private val AGAIN_RED = Color(0xFFFF6A5E)
 
 /**
- * “Transcribe again”: the languages kxkb offers, or detection; the warning that the memo's own
- * corrections are lost; and the two buttons — “Cancel” is the main one and stands right-most,
- * the one that destroys is red and thin at its left.
+ * Asked only where the memo has something to lose: says which language it will be decoded in and
+ * that the memo's own corrections are lost. “Cancel” is the main button and stands right-most; the
+ * one that destroys is red and thin at its left.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Again(onClose: () -> Unit) {
+private fun Again(code: String?, onClose: () -> Unit) {
     val context = LocalContext.current
-    val now = VoiceSession.language
-    var pick by remember { mutableStateOf(now?.takeIf { code -> VoiceSession.languages.any { it.code == code } }) }
     SkDialog(
-        onDismiss = onClose, title = stringResource(R.string.sk_voice_again_title), icon = Icons.Rounded.Language, iconTint = SkUi.color(SkRole.ICON_CONTACT), wide = true,
+        onDismiss = onClose,
+        title = if (code == null) stringResource(R.string.sk_voice_again_ask_detect) else stringResource(R.string.sk_voice_again_ask, languageName(code)),
+        icon = Icons.Rounded.Replay, iconTint = SkUi.color(SkRole.ICON_SHARE),
         buttons = {
-            SkPill(stringResource(R.string.sk_voice_again_title), icon = Icons.Rounded.Replay, tone = AGAIN_RED) { onClose(); VoiceSession.again(context, pick) }
+            SkPill(stringResource(R.string.sk_voice_again_title), icon = Icons.Rounded.Replay, tone = AGAIN_RED) { onClose(); VoiceSession.again(context, code) }
             SkPill(stringResource(R.string.sk_cancel), main = true, onClick = onClose)
         },
     ) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SkChoiceChip(stringResource(R.string.sk_voice_again_detect), chosen = pick == null, icon = Icons.Rounded.GraphicEq, tint = SkUi.color(SkRole.ICON_CONTACT)) { pick = null }
-            VoiceSession.languages.forEach { language ->
-                SkChoiceChip(language.name.ifBlank { language.code }, chosen = pick == language.code) { pick = language.code }
-            }
-        }
-        Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Warning, null, tint = SkUi.color(SkRole.WARNING), modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))

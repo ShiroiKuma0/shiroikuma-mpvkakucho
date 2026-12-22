@@ -40,6 +40,9 @@
     <string name="sk_voice_again_detect">言語を自動判定</string>
     <string name="sk_voice_again_warning">このメモで行った修正は失われます。白い熊 kxkbが修正から学習した内容は残ります。</string>
     <string name="sk_voice_language_unsure">%1$s？ %2$d %%</string>
+    <string name="sk_voice_language_change">%1$s → %2$s</string>
+    <string name="sk_voice_again_ask">%1$sでもう一度文字起こししますか？</string>
+    <string name="sk_voice_again_ask_detect">言語を自動判定して、もう一度文字起こししますか？</string>
     <string name="sk_voice_err_unavailable">この端末の白い熊 kxkbは、まだ文字起こしに対応していません。</string>
     <string name="sk_voice_err_locked">端末のロックを一度解除してから、もう一度お試しください。</string>
     <string name="sk_voice_err_no_model">白い熊 kxkbにこの言語の認識モデルがありません。</string>

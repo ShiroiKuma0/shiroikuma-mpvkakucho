@@ -4,6 +4,27 @@ Changes this fork makes on top of stock [mpvEx](https://github.com/marlboro-adva
 on top. Each release has our own changes under “白い熊 mpv拡張” and upstream’s notes for what that
 release newly contains under “Upstream mpvEx”.
 
+## 3.0.4+001 — 2026-12-22
+
+### 白い熊 mpv拡張
+
+- **The language pill opens a menu with flags**, not a dialog: “Detect the language” first, then
+  the keyboard’s languages, each with its flag as in the chooser of the app’s language — Japan,
+  the United States, Czechia and, new, Russia; a globe for any other language. The language the
+  memo was decoded in is marked thick and bold, and the pill itself carries its flag.
+- **A choice decodes nothing yet.** The pill then reads decoded → chosen (“English → Čeština”),
+  and a separate pill “Transcribe again” beside it becomes the main pill until it is tapped.
+  The choice is not stored. Tapped without a choice, “Transcribe again” decodes the memo once
+  more as it is.
+- **The warning comes only where there is something to lose** — a word corrected in this memo, or
+  a memo already gone through. It names the language (“Transcribe again in Čeština?”); “Cancel”
+  is the main button and stands right-most, “Transcribe again” is red and thin at its left. A
+  memo with nothing to lose is decoded at once.
+
+### Upstream mpvEx
+
+Nothing new: the base is unchanged, upstream `2afbe2fd` (tag `v1.3.1`).
+
 ## 3.0.4+000 — 2026-12-22
 
 ### 白い熊 mpv拡張

@@ -267,11 +267,17 @@ The contracts are in `~/git/shiroikuma-jiyusagyoban/docs/`:
   file is only asked about with `find_only`, and only where kxkb's version code is at least
   640423 — an older kxkb ignores the extra and decodes.
 - **Language and “Transcribe again”** (kxkb from version code 640424, contract section 10): the
-  language pill in the row of actions names the memo's language and opens the dialog; under 60 %
-  `language_confidence` it is orange with “?” and the share. In the dialog **“Cancel” is the main
-  pill and stands right-most; “Transcribe again” is red (`#FF6A5E`), thin, at its left** — what
-  destroys is never the preferred button (白い熊's standing rule). Decoding again discards the
-  words (new ids): everything shown is dropped and read again.
+  language pill in the row of actions — flag and the language's own name, orange with “?” and the
+  share under 60 % `language_confidence` — opens a **house menu, not a dialog**: “Detect the
+  language” first, then `languages` with their flags (`ja`, `en`, `cs`, `ru`; the globe for any
+  other code — the pictures are Noto Color Emoji at 136 × 128, as in the app-language chooser), the
+  decoded one thick and bold. A choice only sets the language of the next decode; the pill then
+  reads decoded → chosen, and the separate “Transcribe again” pill beside it is the main pill
+  until tapped. The choice is not stored. The confirmation comes **only where the memo has
+  something to lose** (a corrected word, or `reviewed`); in it **“Cancel” is the main pill and
+  stands right-most; “Transcribe again” is red (`#FF6A5E`), thin, at its left** — what destroys
+  is never the preferred button (白い熊's standing rule). Decoding again discards the words (new
+  ids): everything shown is dropped and read again.
 - **No pill in a row that scrolls sideways**: it loses its label there (3.0.0). The actions stand
   in a `FlowRow`.
 - The correction stands above the words (beside them from 840 dp), so the keyboard never covers
