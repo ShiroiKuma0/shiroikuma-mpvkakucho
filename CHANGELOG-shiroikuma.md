@@ -4,6 +4,37 @@ Changes this fork makes on top of stock [mpvEx](https://github.com/marlboro-adva
 on top. Each release has our own changes under “白い熊 mpv拡張” and upstream’s notes for what that
 release newly contains under “Upstream mpvEx”.
 
+## 3.0.4+005 — 2026-12-26
+
+### 白い熊 mpv拡張
+
+- **“App settings” on the UI page opens the settings again** where the page stands over the player
+  or was opened from a list's filter menu. The main screen sent one straight back to the open
+  video; the settings now open as one more screen on top of the page, the player stays where it
+  was, and Back returns to the page and from there to the video.
+
+## 3.0.4+004 — 2026-12-26
+
+### 白い熊 mpv拡張
+
+- **A tap counts on the whole screen**, its edges included. Upstream's gesture layer stood 48 dp
+  in from every side, so a tap in the lowest strip did not call the controls. Swipes and the long
+  press keep that distance, clear of the system's own edge gestures.
+- **The brightness set by a swipe is remembered** through closing the app: “Remember display
+  brightness” is on by default. A switch already set by hand keeps its value.
+
+## 3.0.4+003 — 2026-12-26
+
+### 白い熊 mpv拡張
+
+- **Seeking shows the seek bar**: while a horizontal swipe or a double tap seeks, the bottom seek
+  bar with its timers appears alone, without the other controls, and goes when the seek is over.
+- **Paused by a tap, the controls hide**: when a tap on the picture pauses the video, the controls
+  go after the usual time, as during play — not while a cast runs, nor for a file without a
+  picture. A pause by the play button keeps them up.
+- **The right timer is always the whole length**, never the time left; a tap on it no longer
+  switches between the two.
+
 ## 3.0.4+002 — 2026-12-22
 
 ### 白い熊 mpv拡張

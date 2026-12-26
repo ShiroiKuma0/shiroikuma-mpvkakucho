@@ -64,6 +64,11 @@ class MainActivity : ComponentActivity() {
     const val OPEN_SETTINGS = "settings"
   }
 
+  // shiroikuma fork: this instance was opened by the UI page's “App settings” and shows only the
+  // settings; leaving them closes it. [freshStart] keeps a restored instance from adding them twice.
+  private var settingsOnly = false
+  private var freshStart = false
+
   private val appearancePreferences by inject<AppearancePreferences>()
   private val networkRepository by inject<NetworkRepository>()
   
@@ -79,8 +84,11 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    
-    PermissionUtils.setMediaAccessLauncher(mediaAccessLauncher)
+    settingsOnly = intent?.getStringExtra(EXTRA_OPEN) == OPEN_SETTINGS
+    freshStart = savedInstanceState == null
+
+    // The launcher of the instance that stays, not of one that closes with the settings.
+    if (!settingsOnly) PermissionUtils.setMediaAccessLauncher(mediaAccessLauncher)
 
     // Register proxy lifecycle observer for network streaming
     lifecycle.addObserver(app.marlboroadvance.mpvex.ui.browser.networkstreaming.proxy.ProxyLifecycleObserver())
@@ -115,7 +123,8 @@ class MainActivity : ComponentActivity() {
   // coming back from it lands here as before; a player shown as a small picture is left alone.
   override fun onResume() {
     super.onResume()
-    if (app.marlboroadvance.mpvex.ui.player.PlayerActivity.isOpenBehind()) {
+    // The settings opened from the UI page over the player stay in front of it.
+    if (!settingsOnly && app.marlboroadvance.mpvex.ui.player.PlayerActivity.isOpenBehind()) {
       startActivity(
         android.content.Intent(this, app.marlboroadvance.mpvex.ui.player.PlayerActivity::class.java)
           .addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP),
@@ -174,9 +183,11 @@ class MainActivity : ComponentActivity() {
     val backstack = rememberNavBackStack(MainScreen)
     // shiroikuma fork: the UI page opened over the player hands its "App settings" link here.
     LaunchedEffect(Unit) {
-      if (intent?.getStringExtra(EXTRA_OPEN) == OPEN_SETTINGS) {
-        intent.removeExtra(EXTRA_OPEN)
-        backstack.add(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
+      if (settingsOnly) {
+        if (freshStart) backstack.add(app.marlboroadvance.mpvex.ui.preferences.PreferencesScreen)
+        // Back out of the settings closes this instance instead of showing the list.
+        androidx.compose.runtime.snapshotFlow { backstack.size }
+          .collect { if (it <= 1) finish() }
       }
     }
 

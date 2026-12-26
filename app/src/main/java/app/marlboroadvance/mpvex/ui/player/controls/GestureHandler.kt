@@ -154,6 +154,7 @@ fun GestureHandler(
         val region = pendingSingleTapRegion!!
         val isCenterTap = region == "center"
         if (useSingleTapForCenter && isCenterTap) {
+          viewModel.tapPaused.value = true
           viewModel.handleCenterSingleTap()
         } else {
           // shiroikuma fork: the tap's two actions are settable on the UI page; a tap that only
@@ -170,6 +171,7 @@ fun GestureHandler(
             }
           }
           if (gesturePreferences.tapTogglesPlayback.get() && !closedPanel && !pendingSingleTapInControlsZone) {
+            viewModel.tapPaused.value = true
             viewModel.pauseUnpause()
           }
         }
@@ -196,7 +198,8 @@ fun GestureHandler(
   Box(
     modifier = modifier
       .fillMaxSize()
-      .padding(horizontal = 48.dp, vertical = 48.dp)
+      // shiroikuma fork: taps count on the whole screen, its edges included. Upstream put the 48 dp
+      // inset before the taps as well, so that a tap in the lowest strip did nothing at all.
       .pointerInput(areControlsLocked, doubleTapSeekAreaWidth, gesturePreferences, isVerticalGestureActive) {
         // Isolated double-tap detection that doesn't interfere with other gestures
         if (isVerticalGestureActive) return@pointerInput
@@ -329,11 +332,9 @@ fun GestureHandler(
                   lastTapRegion = region
                   pendingSingleTapRegion = region
                   pendingSingleTapPosition = downPosition
-                  // The box is inset by 48 dp on every side; the zone is measured on the whole screen.
-                  val inset = 48.dp.toPx()
+                  // The taps see the whole screen, so the zone is measured on it directly.
                   val zone = gesturePreferences.tapControlsOnlyZone.get().coerceIn(0, 100) / 100f
-                  val screenHeight = size.height + 2 * inset
-                  pendingSingleTapInControlsZone = zone > 0f && downPosition.y + inset >= screenHeight * (1f - zone)
+                  pendingSingleTapInControlsZone = zone > 0f && downPosition.y >= size.height * (1f - zone)
                   wasConsumedByTapGesture = true
                   pointer.consume()
                   // Don't execute single tap action yet - wait to see if second tap comes
@@ -344,6 +345,8 @@ fun GestureHandler(
           } while (event.changes.any { it.pressed })
         }
       }
+      // The swipes and the long press keep clear of the edges, where the system has its own gestures.
+      .padding(horizontal = 48.dp, vertical = 48.dp)
       .pointerInput(areControlsLocked, multipleSpeedGesture, brightnessGesture, volumeGesture) {
         if ((!brightnessGesture && !volumeGesture && multipleSpeedGesture <= 0f) || areControlsLocked) return@pointerInput
 
@@ -832,6 +835,10 @@ fun GestureHandler(
       .pointerInput(horizontalSwipeToSeek, areControlsLocked, gesturePreferences, isVerticalGestureActive) {
         if (!horizontalSwipeToSeek || areControlsLocked || isVerticalGestureActive) return@pointerInput
 
+        // shiroikuma fork: the seek bar shows during the swipe; a hide still pending from the
+        // swipe before must not take it away from the next one.
+        var pendingSeekBarHide: kotlinx.coroutines.Job? = null
+
         awaitEachGesture {
           val down = awaitFirstDown(requireUnconsumed = false)
           val startPosition = down.position
@@ -877,6 +884,7 @@ fun GestureHandler(
                     }
                     
                     // Show seekbar and start seeking mode (same as seekbar scrubbing)
+                    pendingSeekBarHide?.cancel()
                     viewModel.showSeekBar()
                     change.consume()
                   }
@@ -934,7 +942,7 @@ fun GestureHandler(
             }
             
             // Clear the horizontal seek update and hide seekbar after a short delay
-            coroutineScope.launch {
+            pendingSeekBarHide = coroutineScope.launch {
               delay(300)
               viewModel.playerUpdate.update { PlayerUpdates.None }
               viewModel.hideSeekBar()

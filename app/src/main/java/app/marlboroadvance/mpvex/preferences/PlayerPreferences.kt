@@ -39,7 +39,8 @@ class PlayerPreferences(
 
   val closeAfterReachingEndOfVideo = preferenceStore.getBoolean("close_after_eof", true)
 
-  val rememberBrightness = preferenceStore.getBoolean("remember_brightness")
+  // shiroikuma fork: on by default — a brightness set by a swipe stays through closing the app.
+  val rememberBrightness = preferenceStore.getBoolean("remember_brightness", true)
   val defaultBrightness = preferenceStore.getFloat("default_brightness", -1f)
 
   val allowGesturesInPanels = preferenceStore.getBoolean("allow_gestures_in_panels")

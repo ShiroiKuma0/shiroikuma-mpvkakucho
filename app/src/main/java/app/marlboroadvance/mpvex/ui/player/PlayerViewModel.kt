@@ -170,6 +170,10 @@ class PlayerViewModel(
   private val _seekBarShown = MutableStateFlow(false)
   val seekBarShown: StateFlow<Boolean> = _seekBarShown.asStateFlow()
 
+  // shiroikuma fork: set by a tap on the picture that pauses or plays; while the video stands
+  // paused by such a tap the controls hide by themselves, as they do during play.
+  val tapPaused = MutableStateFlow(false)
+
   private val _areControlsLocked = MutableStateFlow(false)
   val areControlsLocked: StateFlow<Boolean> = _areControlsLocked.asStateFlow()
 
@@ -867,6 +871,7 @@ class PlayerViewModel(
       _doubleTapSeekAmount.value -= doubleTapToSeekDuration
     }
     _isSeekingForwards.value = false
+    showSeekBar() // shiroikuma fork: the seek bar shows while a double tap seeks
     seekBy(-doubleTapToSeekDuration)
   }
 
@@ -875,6 +880,7 @@ class PlayerViewModel(
       _doubleTapSeekAmount.value += doubleTapToSeekDuration
     }
     _isSeekingForwards.value = true
+    showSeekBar()
     seekBy(doubleTapToSeekDuration)
   }
 

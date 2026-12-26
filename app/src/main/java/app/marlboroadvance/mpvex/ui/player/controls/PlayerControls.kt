@@ -250,15 +250,23 @@ fun PlayerControls(
 
   var isUnlockSliderDragging by remember { mutableStateOf(false) }
 
+  val tapPaused by viewModel.tapPaused.collectAsState()
+  // Playing again, by whatever means, ends the tap's pause; a later pause by a button stays up.
+  LaunchedEffect(paused) { if (paused == false) viewModel.tapPaused.value = false }
+
   LaunchedEffect(
     controlsShown,
     paused,
+    tapPaused,
     isSeeking,
     resetControlsTimestamp,
     areControlsLocked,
     isUnlockSliderDragging,
   ) {
-    if (controlsShown && paused == false && !isSeeking && !isUnlockSliderDragging) {
+    // shiroikuma fork: paused by a tap on the picture, the controls hide as during play — but not
+    // while a cast runs or a file without a picture plays, where they never hide.
+    val hidesWhilePaused = paused == true && tapPaused && !casting && !soundAlone
+    if (controlsShown && (paused == false || hidesWhilePaused) && !isSeeking && !isUnlockSliderDragging) {
       // Use 2 second delay when controls are locked, otherwise use user preference
       val delayTime = if (areControlsLocked) 2000L else playerTimeToDisappear.toLong()
       delay(delayTime)
@@ -887,7 +895,8 @@ fun PlayerControls(
         }
 
         AnimatedVisibility(
-          visible = controlsShown && !areControlsLocked,
+          // shiroikuma fork: the seek bar also shows alone, while a swipe seeks.
+          visible = (controlsShown || seekBarShown) && !areControlsLocked,
           enter =
             if (!reduceMotion) {
               slideInVertically(playerControlsEnterAnimationSpec()) { it } +
@@ -922,7 +931,6 @@ fun PlayerControls(
                 end.linkTo(parent.end, spacing.large)
               },
         ) {
-          val invertDuration by playerPreferences.invertDuration.collectAsState()
           val seekbarStyle by appearancePreferences.seekbarStyle.collectAsState()
           var wasPlayerAlreadyPaused by remember { mutableStateOf(false) }
 
@@ -950,10 +958,11 @@ fun PlayerControls(
               }
               viewModel.showControls()
             },
-            timersInverted = Pair(false, invertDuration),
+            // shiroikuma fork: the right timer is always the whole length, never the time left;
+            // upstream's tap on it, which switched between the two, is gone.
+            timersInverted = Pair(false, false),
             durationTimerOnCLick = {
               resetControlsTimestamp = System.currentTimeMillis()
-              playerPreferences.invertDuration.set(!invertDuration)
             },
             positionTimerOnClick = {},
             chapters = chapters.toImmutableList(),

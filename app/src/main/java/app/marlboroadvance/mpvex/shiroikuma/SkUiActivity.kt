@@ -37,10 +37,12 @@ class SkUiActivity : ComponentActivity() {
                         SkUiScreen(
                             onBack = { finish() },
                             onOpenAppSettings = {
+                                // On top of this page, as one more screen: what is under the page — the
+                                // player, or the list — stays as it is, and Back from the settings
+                                // comes back here.
                                 startActivity(
                                     Intent(this@SkUiActivity, MainActivity::class.java)
-                                        .putExtra(MainActivity.EXTRA_OPEN, MainActivity.OPEN_SETTINGS)
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                                        .putExtra(MainActivity.EXTRA_OPEN, MainActivity.OPEN_SETTINGS),
                                 )
                             },
                         )
