@@ -13,6 +13,10 @@ release newly contains under “Upstream mpvEx”.
   video; the settings now open as one more screen on top of the page, the player stays where it
   was, and Back returns to the page and from there to the video.
 
+### Upstream mpvEx
+
+Nothing new: the base is unchanged, upstream `2afbe2fd` (tag `v1.3.1`).
+
 ## 3.0.4+004 — 2026-12-26
 
 ### 白い熊 mpv拡張
@@ -22,6 +26,10 @@ release newly contains under “Upstream mpvEx”.
   press keep that distance, clear of the system's own edge gestures.
 - **The brightness set by a swipe is remembered** through closing the app: “Remember display
   brightness” is on by default. A switch already set by hand keeps its value.
+
+### Upstream mpvEx
+
+Nothing new: the base is unchanged, upstream `2afbe2fd` (tag `v1.3.1`).
 
 ## 3.0.4+003 — 2026-12-26
 
@@ -34,6 +42,10 @@ release newly contains under “Upstream mpvEx”.
   picture. A pause by the play button keeps them up.
 - **The right timer is always the whole length**, never the time left; a tap on it no longer
   switches between the two.
+
+### Upstream mpvEx
+
+Nothing new: the base is unchanged, upstream `2afbe2fd` (tag `v1.3.1`).
 
 ## 3.0.4+002 — 2026-12-22
 
