@@ -149,6 +149,7 @@ so it survives upstream rebases as a self-contained unit:
 | `ShiroikumaBackup.kt` | The category ZIP: export/import core, SAF directory, latest-export query |
 | `AutomationAuth.kt` / `StateExportReceiver.kt` | The 保存復元 automation contract — the gate, and §1's broadcast half |
 | `AutomationProvider.kt` / `AutomationDataService.kt` / `AutomationCallers.kt` / `AutomationJobs.kt` | The v2 data door: describe/export/import/cancel over a caller-supplied file descriptor |
+| `ScreenState.kt` | The provider method `screen_state` — the video on the screen and its position, as a link — and the taking of that link |
 
 **Page conventions (kxkb style — keep them).** Headings are big, bold, accent-coloured and
 underlined **only as wide as their own text** (`IntrinsicSize.Min`), each preceded by a thin
@@ -193,6 +194,31 @@ here**, never as a broadcast action: the receiver is exported with no permission
 would let any app on the phone wipe every watch position and playlist. `describe`'s `contains` must
 keep saying that **video files are not included** — this app's data is state, not media, and 応用管理
 sizes the backup from that list.
+
+**`screen_state`** (`ScreenState.kt`; 自由作業盤 asks it at a screenshot, contract in
+`~/git/shiroikuma-jiyusagyoban/docs/enriched-screenshots.md`). Same provider, same caller check, no
+argument. While the player is in front with a video loaded, playing or paused, it answers a flat
+bundle of strings: `result` = `OK`, `kind` = `video`, `title` (what the controls show) and `url`.
+Otherwise `result` = `ERROR:<why>`, which means “no link”, never a fault:
+
+- `no video on the screen` — no player in front, nothing loaded, or **sound alone** (a memo is not
+  a video);
+- `this video has no address that lasts` — a file of one of this app's network connections (SMB,
+  FTP, WebDAV: it plays through an address of the player's own) or one known only by a `content://`
+  address;
+- `busy` — the main thread did not answer within 1.5 s. `call()` arrives on a binder thread and the
+  player is read on the main thread.
+
+The link is `shiroikuma-mpvkakucho://open?file=<path>&t=<seconds>` for a file on the phone and
+`shiroikuma-mpvkakucho://open?url=<address>&t=<seconds>` for a stream — the stream's address
+travels **inside** our link, never with a `t` added to it, which would go to somebody else's
+server. `PlayerActivity` takes the link (`ACTION_VIEW`, own intent filter, **not** `BROWSABLE`),
+turns it into the intent it always understood and starts at `t`; **the link's place wins over the
+saved watch position**, once (`startedAtLink`). A file that is gone, or a link that names nothing,
+gives the toast “File no longer exists” — and closes the player only where the link started it.
+While a cast runs the position is the TV's. `author`, `language` and `private` are not sent: a
+file has no channel, the language of a video is not known, and this app has no private mode.
+**Nothing is recorded** — no list of what was asked or watched.
 
 ## Cast (`shiroikuma/cast/`)
 

@@ -165,6 +165,9 @@ class PlayerActivity :
    */
   private var fileName = ""
 
+  // shiroikuma fork: the file now loaded was opened at the place a link of ours names.
+  @Volatile private var startedAtLink = false
+
   /**
    * Unique identifier for the current media, used for saving/loading playback state.
    * For network streams, this includes a hash of the URI to ensure uniqueness.
@@ -331,6 +334,9 @@ class PlayerActivity :
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     live = java.lang.ref.WeakReference(this)
+    // shiroikuma fork: a link of ours (screen_state) becomes the file or stream it names.
+    val linkBroken = app.marlboroadvance.mpvex.shiroikuma.ScreenState.isLink(intent) &&
+      (app.marlboroadvance.mpvex.shiroikuma.ScreenState.open(intent)?.also { setIntent(it) } == null)
     setContentView(binding.root)
 
     // OPTIMIZATION: Set volume control stream so hardware buttons control media volume
@@ -408,7 +414,7 @@ class PlayerActivity :
     // Guard against opening a local file that was deleted (e.g. externally)
     // before it was launched. Avoids a blank/stuck player with no feedback.
     val initialUri = extractUriFromIntent(intent)
-    if (initialUri != null && isLocalFileMissing(initialUri)) {
+    if (linkBroken || (initialUri != null && isLocalFileMissing(initialUri))) {
       viewModel.showToast(getString(app.marlboroadvance.mpvex.R.string.toast_file_no_longer_exists))
       finishAndRemoveTask()
       return
@@ -1735,6 +1741,13 @@ class PlayerActivity :
 
     setIntentExtras(intent.extras)
 
+    // shiroikuma fork: opened by a link of ours, the video starts at the link's place — once, and
+    // the place saved for it does not move it afterwards.
+    val linkAt = intent.getIntExtra(app.marlboroadvance.mpvex.shiroikuma.ScreenState.EXTRA_AT, -1)
+    intent.removeExtra(app.marlboroadvance.mpvex.shiroikuma.ScreenState.EXTRA_AT)
+    startedAtLink = linkAt >= 0
+    if (linkAt >= 0) MPVLib.setPropertyInt("time-pos", linkAt)
+
     lifecycleScope.launch(Dispatchers.IO) {
       // Load playback state (will skip track restoration if preferred language configured)
       val hasState = loadVideoPlaybackState(fileName)
@@ -2203,7 +2216,7 @@ class PlayerActivity :
     MPVLib.setPropertyDouble("video-zoom", state.videoZoom.toDouble())
     viewModel.setVideoZoom(state.videoZoom)
 
-    if (playerPreferences.savePositionOnQuit.get() && state.lastPosition != 0) {
+    if (!startedAtLink && playerPreferences.savePositionOnQuit.get() && state.lastPosition != 0) {
       MPVLib.setPropertyInt("time-pos", state.lastPosition)
     }
   }
@@ -2351,6 +2364,24 @@ class PlayerActivity :
    */
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
+
+    // shiroikuma fork: a link of ours (screen_state) becomes the file or stream it names. A link
+    // that names nothing, or a file that is gone, leaves the video that plays alone.
+    @Suppress("NAME_SHADOWING")
+    val intent = if (app.marlboroadvance.mpvex.shiroikuma.ScreenState.isLink(intent)) {
+      val opened = app.marlboroadvance.mpvex.shiroikuma.ScreenState.open(intent)
+      if (opened == null || opened.data?.let { isLocalFileMissing(it) } == true) {
+        viewModel.showToast(getString(app.marlboroadvance.mpvex.R.string.toast_file_no_longer_exists))
+        return
+      }
+      // The list of the video before does not belong to this one.
+      playlist = emptyList()
+      playlistId = null
+      playlistIndex = 0
+      opened
+    } else {
+      intent
+    }
 
     // Update the intent first so getFileName uses the new intent data
     setIntent(intent)
@@ -3177,6 +3208,29 @@ class PlayerActivity :
    * Used as a fallback when MPV hasn't set the media-title property yet.
    * For m3u/m3u8 streams, returns the raw media-title from MPV instead of parsing.
    */
+  /**
+   * shiroikuma fork: what plays now, for a link that opens it again (ScreenState) — the path of a
+   * file on the phone, or the address of a stream; neither where nothing lasting names it (a file
+   * of a network connection plays through an address of this player's own).
+   */
+  internal fun mediaForLink(): Pair<String?, String?> {
+    if (intent.getStringExtra("network_file_path") != null) return null to null
+    // mpv knows best what it plays; a list kept from an earlier video may name something else.
+    val playing = MPVLib.getPropertyString("path").orEmpty()
+    if (playing.startsWith("/") && !playing.startsWith("/proc/") && File(playing).exists()) {
+      return playing to null
+    }
+    val uri = playing.takeIf { "://" in it }?.toUri()
+      ?.takeIf { it.scheme in Utils.PROTOCOLS && it.scheme != "fd" && it.scheme != "content" }
+      ?: playlist.getOrNull(playlistIndex) ?: extractUriFromIntent(intent) ?: return null to null
+    return when (uri.scheme) {
+      "file", "content" -> resolveStableLocalPath(uri)
+        ?.takeIf { it.startsWith("/") && File(it).exists() } to null
+      "data", null -> null to null
+      else -> null to uri.toString().takeIf { uri.scheme in Utils.PROTOCOLS && uri.host !in LOOPBACK }
+    }
+  }
+
   fun getTitleForControls(): String {
     // For m3u/m3u8 streams, use MPV's raw media-title directly
     if (isCurrentStreamM3U()) {
@@ -3530,6 +3584,10 @@ class PlayerActivity :
      * True while a player is open behind the main screen: neither closing nor shown as a small
      * picture. The launcher's icon then leads back to it instead of to the list (白い熊, 2026-12-19).
      */
+    /** The player that is open, if one is — for ScreenState, which asks on the main thread. */
+    internal fun shown(): PlayerActivity? =
+      live?.get()?.takeIf { !it.isFinishing && !it.isDestroyed }
+
     fun isOpenBehind(): Boolean {
       val p = live?.get() ?: return false
       return !p.isFinishing && !p.isDestroyed && !p.isInPictureInPictureMode
@@ -3544,6 +3602,9 @@ class PlayerActivity :
      * Constant for "brightness not set".
      */
     private const val BRIGHTNESS_NOT_SET = -1f
+
+    /** Hosts of this phone itself: an address there does not outlive the player. */
+    private val LOOPBACK = setOf("127.0.0.1", "localhost", "::1")
 
     /**
      * Constant used when playback position is not set.

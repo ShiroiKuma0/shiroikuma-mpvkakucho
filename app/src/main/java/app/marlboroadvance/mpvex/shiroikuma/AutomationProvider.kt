@@ -76,6 +76,9 @@ class AutomationProvider : ContentProvider() {
 
         return when (method) {
             METHOD_DESCRIBE -> ok(describe(ctx))
+            // What is on the screen now, for a screenshot's link. Reads the open player and
+            // nothing else — no Koin, no database (see ScreenState).
+            ScreenState.METHOD -> ScreenState.call()
             METHOD_EXPORT -> start(ctx, extras, importing = false)
             METHOD_IMPORT -> start(ctx, extras, importing = true)
             METHOD_CANCEL -> {

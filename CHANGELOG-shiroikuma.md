@@ -4,6 +4,23 @@ Changes this fork makes on top of stock [mpvEx](https://github.com/marlboro-adva
 on top. Each release has our own changes under “白い熊 mpv拡張” and upstream’s notes for what that
 release newly contains under “Upstream mpvEx”.
 
+## 3.0.5+000 — 2026-12-29
+
+### 白い熊 mpv拡張
+
+- **A screenshot of a video keeps a link to that moment.** 白い熊 自由作業盤 asks the app in front
+  what it shows (`screen_state`); with a video on the screen, playing or paused, the answer is its
+  title and a link — `shiroikuma-mpvkakucho://open?file=…&t=…` for a file on the phone,
+  `…open?url=…&t=…` for a stream — that opens the same video at the same second.
+- **The player opens such a link**, from a cold start too, and starts at the link's place rather
+  than at the saved watch position. A file that is gone gives “File no longer exists”.
+- No link is given for sound alone, for a file of a network connection (SMB, FTP, WebDAV) and for
+  a file known only by a `content://` address. Nothing is recorded about what was asked.
+
+### Upstream mpvEx
+
+Nothing new: the base is unchanged, upstream `2afbe2fd` (tag `v1.3.1`).
+
 ## 3.0.4+005 — 2026-12-26
 
 ### 白い熊 mpv拡張
