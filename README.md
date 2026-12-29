@@ -14,7 +14,7 @@ settable, headless backup automation that survives a wiped phone, and restored c
 
 Installs **side-by-side** with mpvEx (app id `shiroikuma.mpvkakucho`).
 
-**📥 Latest release: [`3.0.4+005`](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases)
+**📥 Latest release: [`3.0.5+000`](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-mpvkakucho/releases)
 
 </div>
 
@@ -73,6 +73,14 @@ transcribed already has its words when the panel opens. A pill with a flag names
 language and opens the menu of languages; “Transcribe again” decodes the memo anew in the one
 chosen. “Save to Emacs” files the corrected text there, and is thick only while there is
 something to save.
+
+---
+
+## 🔗 A screenshot that leads back to the moment
+With a video on the screen, 白い熊 自由作業盤 asks the player what it shows and keeps the answer
+with the screenshot: the title and a link, `shiroikuma-mpvkakucho://open?file=…&t=…`. Opening that
+link — from the filed picture, weeks later — starts the same video at the same second, from a cold
+start too. Nothing is recorded about what was watched.
 
 ---
 
